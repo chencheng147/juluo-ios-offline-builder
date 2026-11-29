@@ -1,0 +1,174 @@
+#!/usr/bin/env ruby
+# Configure the DCloud offline HBuilder project for CI:
+# - app bundle id / version / team / manual provisioning
+# - add native plugin static libs, frameworks and sources
+# - register native plugins in Info.plist (dcloud_uniplugins)
+require 'json'
+require 'optparse'
+require 'xcodeproj'
+
+options = {
+  bundle: 'com.juluo.app',
+  team: 'MPXN9BL2FM',
+  profile: '',
+  app_id: '__UNI__00E5E0E',
+  version: '0.1.0',
+  build: ENV.fetch('GITHUB_RUN_NUMBER', '1'),
+  plugins: '',
+  project: ''
+}
+OptionParser.new do |o|
+  o.on('--project PATH') { |v| options[:project] = v }
+  o.on('--plugins PATH') { |v| options[:plugins] = v }
+  o.on('--bundle ID') { |v| options[:bundle] = v }
+  o.on('--team ID') { |v| options[:team] = v }
+  o.on('--profile UUID') { |v| options[:profile] = v }
+  o.on('--appid ID') { |v| options[:app_id] = v }
+  o.on('--version V') { |v| options[:version] = v }
+  o.on('--build N') { |v| options[:build] = v }
+end.parse!
+
+abort 'missing --project' if options[:project].empty?
+project = Xcodeproj::Project.open(options[:project])
+target = project.targets.find { |t| t.product_type == 'com.apple.product-type.application' }
+abort "no application target in #{options[:project]}" unless target
+
+project_dir = File.dirname(File.expand_path(options[:project]))
+
+target.build_configurations.each do |config|
+  s = config.build_settings
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = options[:bundle]
+  s['DEVELOPMENT_TEAM'] = options[:team]
+  s['CODE_SIGN_STYLE'] = 'Manual'
+  s['CODE_SIGN_IDENTITY'] = 'Apple Distribution'
+  s['PROVISIONING_PROFILE_SPECIFIER'] = options[:profile] unless options[:profile].empty?
+  s['MARKETING_VERSION'] = options[:version]
+  s['CURRENT_PROJECT_VERSION'] = options[:build]
+  s['IPHONEOS_DEPLOYMENT_TARGET'] ||= '15.5'
+  s['ENABLE_BITCODE'] = 'NO'
+  flags = s['OTHER_LDFLAGS'] || ['$(inherited)']
+  flags = [flags] unless flags.is_a?(Array)
+  flags << '-ObjC' unless flags.include?('-ObjC')
+  s['OTHER_LDFLAGS'] = flags
+end
+
+# Header paths: SDK inc + native plugin headers.
+header_paths = []
+Dir.glob(File.join(project_dir, '**', 'inc')).select { |p| File.directory?(p) }.each { |p| header_paths << p }
+plugin_root = options[:plugins].empty? ? nil : File.expand_path(options[:plugins])
+dcloud_plugins = []
+framework_paths = []
+library_paths = []
+
+if plugin_root && Dir.exist?(plugin_root)
+  Dir.glob(File.join(plugin_root, '*', 'package.json')).sort.each do |pkg_path|
+    pkg = JSON.parse(File.read(pkg_path))
+    ios = pkg.dig('_dp_nativeplugin', 'ios') || {}
+    plugin_dir = File.join(File.dirname(pkg_path), 'ios')
+    next unless Dir.exist?(plugin_dir)
+
+    dirs = []
+    Dir.glob(File.join(plugin_dir, '**', '*.a')).each { |p| dirs << p }
+    Dir.glob(File.join(plugin_dir, '**', '*.framework')).each { |p| dirs << p }
+    Dir.glob(File.join(plugin_dir, '**', '*.xcframework')).each { |p| dirs << p }
+    Dir.glob(File.join(plugin_dir, '**', '*.m')).each { |p| dirs << p }
+    Dir.glob(File.join(plugin_dir, '**', '*.h')).each { |p| header_paths << File.dirname(p) }
+
+    dirs.each do |path|
+      ref = project.main_group.new_file(path)
+      case File.extname(path)
+      when '.a', '.framework', '.xcframework'
+        target.frameworks_build_phase.add_file_reference(ref)
+        header_paths << File.dirname(path)
+        if File.extname(path) == '.a'
+          library_paths << File.dirname(path)
+        else
+          framework_paths << File.dirname(path)
+        end
+      when '.m'
+        begin
+          target.source_build_phase.add_file_reference(ref)
+        rescue StandardError
+          nil
+        end
+      end
+    end
+
+    Array(ios['frameworks']).each do |fw|
+      next if fw.include?('/')
+      begin
+        target.add_system_framework(fw) unless target.frameworks_build_phase.files_references.any? { |r| r.path == fw }
+      rescue StandardError
+        nil
+      end
+    end
+
+    entry = {
+      'hooksClass' => ios['hooksClass'],
+      'plugins' => Array(ios['plugins']).map do |p|
+        { 'class' => p['class'], 'name' => p['name'], 'type' => p['type'] || 'module' }
+      end
+    }
+    dcloud_plugins << entry
+  end
+end
+
+target.build_configurations.each do |config|
+  paths = header_paths.uniq
+  next if paths.empty?
+  s = config.build_settings
+  existing = s['HEADER_SEARCH_PATHS'] || []
+  existing = [existing] unless existing.is_a?(Array)
+  paths.each { |p| existing << p unless existing.include?(p) }
+  s['HEADER_SEARCH_PATHS'] = existing
+end
+
+target.build_configurations.each do |config|
+  s = config.build_settings
+  unless framework_paths.empty?
+    existing = s['FRAMEWORK_SEARCH_PATHS'] || ['$(inherited)']
+    existing = [existing] unless existing.is_a?(Array)
+    framework_paths.uniq.each { |p| existing << p unless existing.include?(p) }
+    s['FRAMEWORK_SEARCH_PATHS'] = existing
+  end
+  unless library_paths.empty?
+    existing = s['LIBRARY_SEARCH_PATHS'] || ['$(inherited)']
+    existing = [existing] unless existing.is_a?(Array)
+    library_paths.uniq.each { |p| existing << p unless existing.include?(p) }
+    s['LIBRARY_SEARCH_PATHS'] = existing
+  end
+end
+
+project.save
+
+# Register native plugins in the app Info.plist.
+info = target.build_configurations.map { |c| c.build_settings['INFOPLIST_FILE'] }.compact.first
+if info && !info.empty? && !dcloud_plugins.empty?
+  plist = File.expand_path(File.join(project_dir, info))
+  if File.exist?(plist)
+    def pb(plist, *commands)
+      commands.each do |c|
+        system('/usr/libexec/PlistBuddy', '-c', c, plist, out: File::NULL, err: File::NULL)
+      end
+    end
+    pb(plist, 'Delete :dcloud_uniplugins', 'Add :dcloud_uniplugins array')
+    dcloud_plugins.each_with_index do |entry, i|
+      base = ":dcloud_uniplugins:#{i}"
+      pb(plist, "Add #{base} dict")
+      unless entry['hooksClass'].to_s.empty?
+        pb(plist, "Add #{base}:hooksClass string #{entry['hooksClass']}")
+      end
+      pb(plist, "Add #{base}:plugins array")
+      entry['plugins'].each_with_index do |p, j|
+        pbase = "#{base}:plugins:#{j}"
+        pb(plist, "Add #{pbase} dict")
+        pb(plist, "Add #{pbase}:class string #{p['class']}")
+        pb(plist, "Add #{pbase}:name string #{p['name']}")
+        pb(plist, "Add #{pbase}:type string #{p['type']}")
+      end
+    end
+    puts "Registered #{dcloud_plugins.length} native plugin group(s) in #{plist}"
+  end
+end
+
+puts "Configured #{target.name} bundle=#{options[:bundle]} team=#{options[:team]}"
