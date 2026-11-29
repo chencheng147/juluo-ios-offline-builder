@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Refresh app resources and run CocoaPods in the DCloud HBuilder-Hello project.
 set -euo pipefail
 
@@ -43,7 +43,7 @@ if [[ ! -d "$PROJECT" ]]; then
   exit 1
 fi
 
-ruby "$(dirname "$0")/configure-offline-project.rb" \
+echo "prepare profile=${PROFILE_UUID:-EMPTY}"\nruby "$(dirname "$0")/configure-offline-project.rb" \
   --project "$PROJECT" \
   --plugins "$PROJECT_DIR/nativeplugins" \
   --bundle com.juluo.app \
@@ -55,3 +55,4 @@ ruby "$(dirname "$0")/configure-offline-project.rb" \
 
 printf '%s\n' "$PROJECT_DIR" > "$SDK_ROOT/.juluo-project-dir"
 echo "offline project ready: $PROJECT_DIR"
+
