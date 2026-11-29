@@ -55,10 +55,10 @@ ruby "$(dirname "$0")/configure-offline-project.rb" \
   --version "$VERSION" \
   --build "${GITHUB_RUN_NUMBER:-1}"
 
-# The DCloud template hardcodes dev-wildcard; replace every occurrence so the
-# Pods post_install / base config cannot reintroduce it.
+# The DCloud template hardcodes dev-wildcard/another team; replace every
+# occurrence so the Pods post_install / base config cannot reintroduce it.
 if [[ -n "${PROFILE_UUID:-}" ]]; then
-  sed -i.bak "s/dev-wildcard/${PROFILE_UUID}/g" "$PROJECT/project.pbxproj"
+  sed -i.bak "s/dev-wildcard/${PROFILE_UUID}/g; s/YQM5H857L5/MPXN9BL2FM/g; s/iOS Development/Apple Distribution/g; s/iPhone Developer/Apple Distribution/g" "$PROJECT/project.pbxproj"
   rm -f "$PROJECT/project.pbxproj.bak"
 fi
 
