@@ -143,6 +143,12 @@ jobs:
             offline-sdk/SDK/HBuilder-Hello/Pods
           key: ios-pods-5.34-v1
 
+      - name: Cache Xcode DerivedData
+        uses: actions/cache@v4
+        with:
+          path: build/DerivedData
+          key: ios-derived-5.34-v1
+
       - name: Assemble offline SDK and install pods
         run: |
           set -euo pipefail
