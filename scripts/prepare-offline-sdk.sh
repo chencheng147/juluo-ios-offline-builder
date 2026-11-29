@@ -35,7 +35,7 @@ fi
 if ! command -v pod >/dev/null 2>&1; then
   gem install cocoapods --no-document
 fi
-(cd "$PROJECT_DIR" && pod install --repo-update)
+(cd "$PROJECT_DIR" && pod install)
 
 PROJECT="$PROJECT_DIR/HBuilder-Hello.xcodeproj"
 if [[ ! -d "$PROJECT" ]]; then
