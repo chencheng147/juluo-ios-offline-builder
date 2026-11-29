@@ -50,6 +50,9 @@ cat > "$OUT_DIR/ExportOptions.plist" <<'PLIST'
 </plist>
 PLIST
 
+HEADER_PATHS="$(find "$PROJECT_DIR" -maxdepth 4 -type d \( -name inc -o -path '*/nativeplugins/*/ios' \) -print | paste -sd' ' -)"
+echo "header paths: $HEADER_PATHS"
+
 xcodebuild \
   "${BUILD_ARG[@]}" \
   -scheme "$SCHEME" \
@@ -57,6 +60,7 @@ xcodebuild \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE" \
   -derivedDataPath "$OUT_DIR/DerivedData" \
+  HEADER_SEARCH_PATHS="$HEADER_PATHS" \
   archive
 
 xcodebuild -exportArchive \
