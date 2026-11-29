@@ -163,6 +163,13 @@ end
 
 project.save
 
+# Static Pods (use_frameworks! :linkage => :static) do not need the CocoaPods
+# embed phase. On the CI runner its codesign child can hang indefinitely.
+target.build_phases.delete_if do |phase|
+  phase.respond_to?(:name) && phase.name.to_s.include?('Embed Pods Frameworks')
+end
+project.save
+
 # Register native plugins in the app Info.plist.
 info = target.build_configurations.map { |c| c.build_settings['INFOPLIST_FILE'] }.compact.first
 if info && !info.empty? && !dcloud_plugins.empty?
