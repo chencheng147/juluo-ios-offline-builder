@@ -32,13 +32,17 @@ jobs:
       - name: Checkout private source
         env:
           SOURCE_REPO_URL: ${{ secrets.SOURCE_REPO_URL }}
-          SOURCE_REPO_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
+          SOURCE_REPO_SSH_KEY: ${{ secrets.SOURCE_REPO_SSH_KEY }}
           SOURCE_REF: ${{ inputs.source_ref }}
         run: |
           set -euo pipefail
-          test -n "$SOURCE_REPO_URL" && test -n "$SOURCE_REPO_TOKEN"
-          auth_url="$(printf '%s' "$SOURCE_REPO_URL" | sed -E "s#https://#https://x-access-token:${SOURCE_REPO_TOKEN}@#")"
-          git clone --depth 1 --branch "$SOURCE_REF" "$auth_url" src
+          test -n "$SOURCE_REPO_URL" && test -n "$SOURCE_REPO_SSH_KEY"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SOURCE_REPO_SSH_KEY" > ~/.ssh/source_repo_key
+          chmod 600 ~/.ssh/source_repo_key
+          ssh-keyscan -H gitee.com >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/source_repo_key -o IdentitiesOnly=yes"
+          git clone --depth 1 --branch "$SOURCE_REF" "$SOURCE_REPO_URL" src
           git -C src rev-parse HEAD
 
       - name: Setup pnpm
@@ -97,6 +101,10 @@ jobs:
 
       - name: Assemble offline project
         run: |
+          if [[ ! -d ios/HBuilder-Integrate/HBuilder.xcodeproj ]]; then
+            echo "No committed Xcode project; bootstrapping from offline SDK"
+            bash scripts/bootstrap-offline-project.sh offline-sdk.zip
+          fi
           bash scripts/assemble-offline-app.sh \
             --sdk ./offline-sdk \
             --app-resources ./src/apps/mobile/dist/build/app \
