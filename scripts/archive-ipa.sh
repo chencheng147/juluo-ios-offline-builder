@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # Archive and export a signed IPA from the assembled HBuilder project.
 set -euo pipefail
 
@@ -59,7 +59,6 @@ xcodebuild \
   CODE_SIGN_STYLE=Manual \
   CODE_SIGN_IDENTITY='Apple Distribution' \
   DEVELOPMENT_TEAM=MPXN9BL2FM \
-  PROVISIONING_PROFILE_SPECIFIER="${PROFILE_UUID:-}" \
   archive
 
 xcodebuild -exportArchive \
@@ -74,3 +73,4 @@ if [[ -z "$IPA" ]]; then
 fi
 cp "$IPA" "$OUT_DIR/juluo.ipa"
 echo "IPA: $OUT_DIR/juluo.ipa"
+
