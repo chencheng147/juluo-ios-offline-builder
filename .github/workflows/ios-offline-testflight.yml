@@ -78,6 +78,18 @@ jobs:
           mkdir -p src/apps/mobile/nativeplugins/Quanquan-Maps/ios
           rsync -a --delete "$FRAMEWORK" src/apps/mobile/nativeplugins/Quanquan-Maps/ios/
 
+      - name: Vendor MapLibre framework
+        run: |
+          set -euo pipefail
+          mkdir -p build/maplibre
+          curl -fL --retry 3 -o build/maplibre/MapLibre.static.xcframework.zip \
+            https://github.com/maplibre/maplibre-native/releases/download/ios-v7.1.0/MapLibre.static.xcframework.zip
+          unzip -q build/maplibre/MapLibre.static.xcframework.zip -d build/maplibre
+          FRAMEWORK="$(find build/maplibre -maxdepth 2 -name '*.xcframework' -type d | head -1)"
+          test -n "$FRAMEWORK"
+          mkdir -p src/apps/mobile/nativeplugins/Quanquan-Maps/ios
+          rsync -a --delete "$FRAMEWORK" src/apps/mobile/nativeplugins/Quanquan-Maps/ios/
+
       - name: Fetch offline iOS SDK
         env:
           IOS_OFFLINE_SDK_URL: ${{ secrets.IOS_OFFLINE_SDK_URL }}
@@ -114,37 +126,19 @@ jobs:
           echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
           echo "profile uuid=$PROFILE_UUID"
 
-      - name: Assemble offline project
-        run: |
-          if [[ ! -d ios/HBuilder-Integrate/HBuilder.xcodeproj ]]; then
-            echo "No committed Xcode project; bootstrapping from offline SDK"
-            bash scripts/bootstrap-offline-project.sh offline-sdk.zip
-          fi
-          bash scripts/assemble-offline-app.sh \
-            --sdk ./offline-sdk \
-            --app-resources ./src/apps/mobile/dist/build/app \
-            --native-plugins ./src/apps/mobile/nativeplugins \
-            --out ./build/ios
-
-      - name: Configure Xcode project
+      - name: Assemble offline SDK and install pods
         run: |
           set -euo pipefail
-          gem install xcodeproj --no-document
-          PROJECT_PATH="$(cat build/ios/project-path.txt)"
-          ruby scripts/configure-offline-project.rb \
-            --project "$PROJECT_PATH" \
-            --plugins ./build/ios/nativeplugins \
-            --bundle com.juluo.app \
-            --team MPXN9BL2FM \
-            --profile "${PROFILE_UUID:-}" \
-            --appid __UNI__00E5E0E \
-            --version 0.1.0 \
-            --build "${GITHUB_RUN_NUMBER:-1}"
+          gem install xcodeproj cocoapods --no-document
+          bash scripts/prepare-offline-sdk.sh \
+            ./offline-sdk \
+            ./src/apps/mobile/dist/build/app \
+            ./src/apps/mobile/nativeplugins \
+            __UNI__00E5E0E \
+            0.1.0
 
       - name: Archive and export IPA
-        env:
-          P12_PASSWORD_FILE: .secrets/p12-password.txt
-        run: bash scripts/archive-ipa.sh ./build/ios ./build/ipa
+        run: bash scripts/archive-ipa.sh "$(cat offline-sdk/.juluo-project-dir)" ./build/ipa
 
       - name: Upload TestFlight
         env:
