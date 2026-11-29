@@ -54,7 +54,8 @@ PLIST
 
 HEADER_PATHS="$(
   {
-    find "$(dirname "$PROJECT_DIR")" -maxdepth 3 -type d -name inc -print
+    find "$(dirname "$PROJECT_DIR")" -maxdepth 4 -type d -name inc -print
+    find "$(dirname "$PROJECT_DIR")" -maxdepth 5 -type d -path '*/inc/*' -print
     find "$PROJECT_DIR" -maxdepth 4 -type d \( -name inc -o -path '*/nativeplugins/*/ios' \) -print
   } | paste -sd' ' -
 )"
