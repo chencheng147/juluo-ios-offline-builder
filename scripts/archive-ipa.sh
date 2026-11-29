@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 # Archive and export a signed IPA from the assembled HBuilder project.
 set -euo pipefail
 
@@ -56,6 +56,7 @@ xcodebuild \
   -configuration Release \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE" \
+  -derivedDataPath "$OUT_DIR/DerivedData" \
   CODE_SIGN_STYLE=Manual \
   CODE_SIGN_IDENTITY='Apple Distribution' \
   DEVELOPMENT_TEAM=MPXN9BL2FM \
