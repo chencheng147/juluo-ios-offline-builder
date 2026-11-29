@@ -41,7 +41,10 @@ target.build_configurations.each do |config|
   s['DEVELOPMENT_TEAM'] = options[:team]
   s['CODE_SIGN_STYLE'] = 'Manual'
   s['CODE_SIGN_IDENTITY'] = 'Apple Distribution'
-  s['PROVISIONING_PROFILE_SPECIFIER'] = options[:profile] unless options[:profile].empty?
+  unless options[:profile].empty?
+    s['PROVISIONING_PROFILE'] = options[:profile]
+    s['PROVISIONING_PROFILE_SPECIFIER'] = options[:profile]
+  end
   s['MARKETING_VERSION'] = options[:version]
   s['CURRENT_PROJECT_VERSION'] = options[:build]
   s['IPHONEOS_DEPLOYMENT_TARGET'] ||= '15.5'
@@ -50,6 +53,17 @@ target.build_configurations.each do |config|
   flags = [flags] unless flags.is_a?(Array)
   flags << '-ObjC' unless flags.include?('-ObjC')
   s['OTHER_LDFLAGS'] = flags
+end
+
+# The HBuilder-Hello template also pins dev-wildcard at project level; clear it
+# there so the manually installed App Store profile is used for the app target.
+project.build_configurations.each do |config|
+  s = config.build_settings
+  s['DEVELOPMENT_TEAM'] = options[:team]
+  unless options[:profile].empty?
+    s['PROVISIONING_PROFILE'] = options[:profile]
+    s['PROVISIONING_PROFILE_SPECIFIER'] = options[:profile]
+  end
 end
 
 # Header paths: SDK inc + native plugin headers.
