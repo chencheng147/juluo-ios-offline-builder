@@ -75,6 +75,7 @@ plugin_root = options[:plugins].empty? ? nil : File.expand_path(options[:plugins
 dcloud_plugins = []
 framework_paths = []
 library_paths = []
+linked_frameworks = []
 
 if plugin_root && Dir.exist?(plugin_root)
   Dir.glob(File.join(plugin_root, '*', 'package.json')).sort.each do |pkg_path|
@@ -90,12 +91,14 @@ if plugin_root && Dir.exist?(plugin_root)
     Dir.glob(File.join(plugin_dir, '**', '*.m')).each { |p| dirs << p }
     Dir.glob(File.join(plugin_dir, '**', '*.h')).each { |p| header_paths << File.dirname(p) }
 
-    dirs.each do |path|
+    dirs.uniq.each do |path|
       ref = project.main_group.new_file(path)
       case File.extname(path)
       when '.a', '.framework', '.xcframework'
         target.frameworks_build_phase.add_file_reference(ref)
         header_paths << File.dirname(path)
+        name = File.basename(path).sub(/\.(framework|xcframework)\z/, '')
+        linked_frameworks << name
         if File.extname(path) == '.a'
           library_paths << File.dirname(path)
         else
@@ -107,6 +110,17 @@ if plugin_root && Dir.exist?(plugin_root)
         rescue StandardError
           nil
         end
+      end
+    end
+
+    Array(ios['frameworks']).each do |fw|
+      name = fw.sub(/\.framework\z/, '')
+      next if fw.include?('/') || linked_frameworks.include?(name)
+      begin
+        target.add_system_framework(name)
+        linked_frameworks << name
+      rescue StandardError
+        nil
       end
     end
 
