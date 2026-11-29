@@ -82,6 +82,9 @@ jobs:
           printf '%s' "$P12_PASSWORD" > .secrets/p12-password.txt
           printf '%s' "$ASC_KEY_P8" > .secrets/AuthKey_KV696W6V28.p8
           chmod 600 .secrets/*
+          echo "p12_bytes=$(wc -c < .secrets/juluo-dist.p12) pass_len=${#P12_PASSWORD}"
+          shasum -a 256 .secrets/juluo-dist.p12
+          openssl pkcs12 -in .secrets/juluo-dist.p12 -passin "pass:$P12_PASSWORD" -noout && echo PKCS12_OK || echo PKCS12_FAIL
           security create-keychain -p "" build.keychain || true
           security default-keychain -s build.keychain
           security unlock-keychain -p "" build.keychain
