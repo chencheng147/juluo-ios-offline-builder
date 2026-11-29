@@ -5,6 +5,8 @@ set -euo pipefail
 PROJECT_DIR="${1:?project dir}"
 OUT_DIR="${2:?output dir}"
 mkdir -p "$OUT_DIR"
+PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
+OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 
 PROJECT_PATH="$(find "$PROJECT_DIR" -maxdepth 2 -name '*.xcodeproj' -type d | head -1)"
 WORKSPACE_PATH="$(find "$PROJECT_DIR" -maxdepth 2 -name '*.xcworkspace' -type d | head -1)"
