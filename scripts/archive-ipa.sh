@@ -59,6 +59,7 @@ xcodebuild \
   CODE_SIGN_STYLE=Manual \
   CODE_SIGN_IDENTITY='Apple Distribution' \
   DEVELOPMENT_TEAM=MPXN9BL2FM \
+  PROVISIONING_PROFILE_SPECIFIER="${PROFILE_UUID:-}" \
   archive
 
 xcodebuild -exportArchive \
