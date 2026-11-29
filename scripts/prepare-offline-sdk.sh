@@ -54,5 +54,12 @@ ruby "$(dirname "$0")/configure-offline-project.rb" \
   --version "$VERSION" \
   --build "${GITHUB_RUN_NUMBER:-1}"
 
+# The DCloud template hardcodes dev-wildcard; replace every occurrence so the
+# Pods post_install / base config cannot reintroduce it.
+if [[ -n "${PROFILE_UUID:-}" ]]; then
+  sed -i.bak "s/dev-wildcard/${PROFILE_UUID}/g" "$PROJECT/project.pbxproj"
+  rm -f "$PROJECT/project.pbxproj.bak"
+fi
+
 printf '%s\n' "$PROJECT_DIR" > "$SDK_ROOT/.juluo-project-dir"
 echo "offline project ready: $PROJECT_DIR"
