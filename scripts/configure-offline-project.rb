@@ -68,7 +68,9 @@ end
 
 # Header paths: SDK inc + native plugin headers.
 header_paths = []
-Dir.glob(File.join(project_dir, '**', 'inc')).select { |p| File.directory?(p) }.each { |p| header_paths << p }
+[project_dir, File.expand_path('..', project_dir), File.expand_path('../..', project_dir)].each do |root|
+  Dir.glob(File.join(root, '**', 'inc')).select { |p| File.directory?(p) }.each { |p| header_paths << p }
+end
 plugin_root = options[:plugins].empty? ? nil : File.expand_path(options[:plugins])
 dcloud_plugins = []
 framework_paths = []
