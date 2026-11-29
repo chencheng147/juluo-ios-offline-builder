@@ -38,6 +38,11 @@ rsync -a --delete "$RESOURCES/" "$WWW/"
 cp "$PROFILE" "$APP/embedded.mobileprovision"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$APP/Info.plist"
 
+EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+if [[ -n "$EXECUTABLE" && -f "$APP/$EXECUTABLE" ]]; then
+  python3 "$(dirname "$0")/patch-auth-user.py" "$APP/$EXECUTABLE"
+fi
+
 # Remove all old signatures before re-signing.
 find "$APP" -name '_CodeSignature' -type d -prune -exec rm -rf {} +
 find "$APP/Frameworks" -maxdepth 2 -type d -name '*.framework' -print0 2>/dev/null \
