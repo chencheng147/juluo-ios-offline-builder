@@ -1,4 +1,4 @@
-name: iOS offline TestFlight
+﻿name: iOS offline TestFlight
 
 on:
   workflow_dispatch:
@@ -72,7 +72,7 @@ jobs:
           mkdir -p build/maplibre
           curl -fL --retry 3 -o build/maplibre/MapLibre.static.xcframework.zip \
             https://github.com/maplibre/maplibre-native/releases/download/ios-v7.1.0/MapLibre.static.xcframework.zip
-          unzip -q build/maplibre/MapLibre.static.xcframework.zip -d build/maplibre
+          unzip -oq build/maplibre/MapLibre.static.xcframework.zip -d build/maplibre
           FRAMEWORK="$(find build/maplibre -maxdepth 2 -name '*.xcframework' -type d | head -1)"
           test -n "$FRAMEWORK"
           mkdir -p src/apps/mobile/nativeplugins/Quanquan-Maps/ios
@@ -84,7 +84,7 @@ jobs:
           mkdir -p build/maplibre
           curl -fL --retry 3 -o build/maplibre/MapLibre.static.xcframework.zip \
             https://github.com/maplibre/maplibre-native/releases/download/ios-v7.1.0/MapLibre.static.xcframework.zip
-          unzip -q build/maplibre/MapLibre.static.xcframework.zip -d build/maplibre
+          unzip -oq build/maplibre/MapLibre.static.xcframework.zip -d build/maplibre
           FRAMEWORK="$(find build/maplibre -maxdepth 2 -name '*.xcframework' -type d | head -1)"
           test -n "$FRAMEWORK"
           mkdir -p src/apps/mobile/nativeplugins/Quanquan-Maps/ios
@@ -155,3 +155,4 @@ jobs:
           path: build/ipa/juluo.ipa
           if-no-files-found: warn
           retention-days: 7
+
