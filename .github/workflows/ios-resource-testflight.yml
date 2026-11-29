@@ -1,0 +1,126 @@
+name: iOS resource TestFlight (no Mac, no DCloud)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: juluo branch/tag/commit
+        required: true
+        default: main
+      build_number:
+        description: New CFBundleVersion
+        required: true
+        default: '117'
+
+concurrency:
+  group: juluo-ios-resource-testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout builder
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Checkout private source
+        env:
+          SOURCE_REPO_URL: ${{ secrets.SOURCE_REPO_URL }}
+          SOURCE_REPO_SSH_KEY: ${{ secrets.SOURCE_REPO_SSH_KEY }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SOURCE_REPO_SSH_KEY" > ~/.ssh/source_repo_key
+          chmod 600 ~/.ssh/source_repo_key
+          ssh-keyscan -H gitee.com >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/source_repo_key -o IdentitiesOnly=yes"
+          git clone --depth 1 --branch "$SOURCE_REF" "$SOURCE_REPO_URL" src
+          git -C src rev-parse HEAD
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.1
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: src/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: src
+        run: pnpm install --frozen-lockfile
+
+      - name: Build UniApp app resources
+        working-directory: src
+        run: pnpm --filter @juluo/mobile build:app
+
+      - name: Materialize signing files
+        env:
+          P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          ASC_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          mkdir -p .secrets
+          printf '%s' "$P12_BASE64" | base64 -D > .secrets/juluo-dist.p12
+          printf '%s' "$PROFILE_BASE64" | base64 -D > .secrets/juluo-app.mobileprovision
+          printf '%s' "$P12_PASSWORD" > .secrets/p12-password.txt
+          printf '%s' "$ASC_KEY_P8" > .secrets/AuthKey_KV696W6V28.p8
+          chmod 600 .secrets/*
+          security create-keychain -p "" build.keychain || true
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "" build.keychain
+          security import .secrets/juluo-dist.p12 -k build.keychain -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" build.keychain
+          security find-identity -v -p codesigning
+
+      - name: Download base IPA
+        env:
+          BASE_IPA_URL: ${{ secrets.BASE_IPA_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$BASE_IPA_URL"
+          curl -fL --retry 3 -o base.ipa "$BASE_IPA_URL"
+          ls -lh base.ipa
+
+      - name: Resign with new resources
+        env:
+          PROFILE_PATH: .secrets/juluo-app.mobileprovision
+        run: |
+          set -euo pipefail
+          bash scripts/resign-resource-ipa.sh \
+            ./base.ipa \
+            ./src/apps/mobile/dist/build/app \
+            ./out/juluo.ipa \
+            "${{ inputs.build_number }}"
+
+      - name: Upload TestFlight
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
+          ASC_KEY_PATH: .secrets/AuthKey_KV696W6V28.p8
+        run: bash scripts/upload-testflight.sh ./out/juluo.ipa
+
+      - name: Upload IPA artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: juluo-resigned-ipa
+          path: out/juluo.ipa
+          if-no-files-found: warn
+          retention-days: 7
