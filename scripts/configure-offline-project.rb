@@ -88,7 +88,8 @@ if plugin_root && Dir.exist?(plugin_root)
     Dir.glob(File.join(plugin_dir, '**', '*.a')).each { |p| dirs << p }
     Dir.glob(File.join(plugin_dir, '**', '*.framework')).each { |p| dirs << p }
     Dir.glob(File.join(plugin_dir, '**', '*.xcframework')).each { |p| dirs << p }
-    Dir.glob(File.join(plugin_dir, '**', '*.m')).each { |p| dirs << p }
+    has_static_lib = dirs.any? { |p| p.end_with?('.a') }
+    Dir.glob(File.join(plugin_dir, '**', '*.m')).each { |p| dirs << p unless has_static_lib }
     Dir.glob(File.join(plugin_dir, '**', '*.h')).each { |p| header_paths << File.dirname(p) }
 
     dirs.uniq.each do |path|
