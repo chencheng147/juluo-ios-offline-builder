@@ -90,13 +90,21 @@ jobs:
           mkdir -p src/apps/mobile/nativeplugins/Quanquan-Maps/ios
           rsync -a --delete "$FRAMEWORK" src/apps/mobile/nativeplugins/Quanquan-Maps/ios/
 
+      - name: Cache offline SDK zip
+        uses: actions/cache@v4
+        with:
+          path: offline-sdk.zip
+          key: ios-offline-sdk-5.34-v1
+
       - name: Fetch offline iOS SDK
         env:
           IOS_OFFLINE_SDK_URL: ${{ secrets.IOS_OFFLINE_SDK_URL }}
         run: |
           set -euo pipefail
           test -n "$IOS_OFFLINE_SDK_URL"
-          curl -fL --retry 3 -o offline-sdk.zip "$IOS_OFFLINE_SDK_URL"
+          if [[ ! -f offline-sdk.zip ]]; then
+            curl -fL --retry 3 -o offline-sdk.zip "$IOS_OFFLINE_SDK_URL"
+          fi
           mkdir offline-sdk
           unzip -q offline-sdk.zip -d offline-sdk
           rm -rf offline-sdk/__MACOSX
@@ -125,6 +133,15 @@ jobs:
           PROFILE_UUID="$(security cms -D -i .secrets/juluo-app.mobileprovision | plutil -extract UUID raw -)"
           echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
           echo "profile uuid=$PROFILE_UUID"
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cocoapods/repos
+            ~/Library/Caches/CocoaPods
+            offline-sdk/SDK/HBuilder-Hello/Pods
+          key: ios-pods-5.34-v1
 
       - name: Assemble offline SDK and install pods
         run: |
