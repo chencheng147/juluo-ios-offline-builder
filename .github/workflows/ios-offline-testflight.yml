@@ -1,4 +1,4 @@
-name: iOS offline TestFlight
+﻿name: iOS offline TestFlight
 
 on:
   workflow_dispatch:
@@ -126,7 +126,7 @@ jobs:
           security create-keychain -p "" build.keychain
           security default-keychain -s build.keychain
           security unlock-keychain -p "" build.keychain
-          security import .secrets/juluo-dist.p12 -k build.keychain -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security import .secrets/juluo-dist.p12 -k build.keychain -P "$P12_PASSWORD" -A
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" build.keychain
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
           cp .secrets/juluo-app.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/juluo-app.mobileprovision"
@@ -178,4 +178,5 @@ jobs:
           path: build/ipa/juluo.ipa
           if-no-files-found: warn
           retention-days: 7
+
 
