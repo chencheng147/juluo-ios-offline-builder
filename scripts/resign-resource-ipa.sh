@@ -49,6 +49,7 @@ codesign --force --sign 'Apple Distribution' --timestamp \
 codesign --verify --deep --strict "$APP"
 
 mkdir -p "$(dirname "$OUT_IPA")"
+OUT_IPA="$(cd "$(dirname "$OUT_IPA")" && pwd)/$(basename "$OUT_IPA")"
 rm -f "$OUT_IPA"
 (cd "$WORK/app" && zip -qry "$OUT_IPA" Payload)
 echo "Resigned IPA: $OUT_IPA ($(du -h "$OUT_IPA" | cut -f1))"
