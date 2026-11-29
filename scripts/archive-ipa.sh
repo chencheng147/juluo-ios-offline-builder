@@ -57,9 +57,6 @@ xcodebuild \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE" \
   -derivedDataPath "$OUT_DIR/DerivedData" \
-  CODE_SIGN_STYLE=Manual \
-  CODE_SIGN_IDENTITY='Apple Distribution' \
-  DEVELOPMENT_TEAM=MPXN9BL2FM \
   archive
 
 xcodebuild -exportArchive \
