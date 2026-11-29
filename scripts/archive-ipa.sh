@@ -6,22 +6,27 @@ PROJECT_DIR="${1:?project dir}"
 OUT_DIR="${2:?output dir}"
 mkdir -p "$OUT_DIR"
 
-PROJECT_PATH="$(cat "$PROJECT_DIR/project-path.txt" 2>/dev/null || true)"
-if [[ -z "$PROJECT_PATH" || ! -d "$PROJECT_PATH" ]]; then
-  PROJECT_PATH="$(find "$PROJECT_DIR" -name '*.xcodeproj' -type d | head -1)"
-fi
+PROJECT_PATH="$(find "$PROJECT_DIR" -maxdepth 2 -name '*.xcodeproj' -type d | head -1)"
+WORKSPACE_PATH="$(find "$PROJECT_DIR" -maxdepth 2 -name '*.xcworkspace' -type d | head -1)"
 if [[ -z "$PROJECT_PATH" || ! -d "$PROJECT_PATH" ]]; then
   echo "missing Xcode project under $PROJECT_DIR" >&2
   exit 1
 fi
 
 SCHEME="${IOS_SCHEME:-HBuilder}"
-if ! xcodebuild -project "$PROJECT_PATH" -list -json 2>/dev/null | grep -q "\"$SCHEME\""; then
-  SCHEME="$(xcodebuild -project "$PROJECT_PATH" -list -json 2>/dev/null | ruby -rjson -e 'j=JSON.parse(STDIN.read); puts((j["project"]["schemes"]||[]).first)' 2>/dev/null || true)"
+if [[ -n "$WORKSPACE_PATH" ]]; then
+  BUILD_ARG=(-workspace "$WORKSPACE_PATH")
+  if ! xcodebuild -workspace "$WORKSPACE_PATH" -list -json 2>/dev/null | grep -q "\"$SCHEME\""; then
+    SCHEME="$(xcodebuild -workspace "$WORKSPACE_PATH" -list -json 2>/dev/null | ruby -rjson -e 'j=JSON.parse(STDIN.read); puts((j["workspace"]["schemes"]||[]).first)' 2>/dev/null || true)"
+  fi
+else
+  BUILD_ARG=(-project "$PROJECT_PATH")
+  if ! xcodebuild -project "$PROJECT_PATH" -list -json 2>/dev/null | grep -q "\"$SCHEME\""; then
+    SCHEME="$(xcodebuild -project "$PROJECT_PATH" -list -json 2>/dev/null | ruby -rjson -e 'j=JSON.parse(STDIN.read); puts((j["project"]["schemes"]||[]).first)' 2>/dev/null || true)"
+  fi
 fi
 if [[ -z "$SCHEME" ]]; then
-  echo "could not determine scheme for $PROJECT_PATH" >&2
-  xcodebuild -project "$PROJECT_PATH" -list >&2 || true
+  echo "could not determine scheme" >&2
   exit 1
 fi
 echo "using scheme: $SCHEME"
@@ -46,7 +51,7 @@ cat > "$OUT_DIR/ExportOptions.plist" <<'PLIST'
 PLIST
 
 xcodebuild \
-  -project "$PROJECT_PATH" \
+  "${BUILD_ARG[@]}" \
   -scheme "$SCHEME" \
   -configuration Release \
   -destination 'generic/platform=iOS' \
