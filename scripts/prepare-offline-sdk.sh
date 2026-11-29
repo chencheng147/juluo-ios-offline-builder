@@ -35,7 +35,6 @@ fi
 if ! command -v pod >/dev/null 2>&1; then
   gem install cocoapods --no-document
 fi
-ruby "$(dirname "$0")/patch-podfile.rb" "$PROJECT_DIR/Podfile"
 (cd "$PROJECT_DIR" && pod install)
 
 PROJECT="$PROJECT_DIR/HBuilder-Hello.xcodeproj"
