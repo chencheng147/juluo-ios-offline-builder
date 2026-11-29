@@ -124,15 +124,6 @@ if plugin_root && Dir.exist?(plugin_root)
       end
     end
 
-    Array(ios['frameworks']).each do |fw|
-      next if fw.include?('/')
-      begin
-        target.add_system_framework(fw) unless target.frameworks_build_phase.files_references.any? { |r| r.path == fw }
-      rescue StandardError
-        nil
-      end
-    end
-
     entry = {
       'hooksClass' => ios['hooksClass'],
       'plugins' => Array(ios['plugins']).map do |p|
