@@ -1,4 +1,4 @@
-﻿name: iOS offline TestFlight
+name: iOS offline TestFlight
 
 on:
   workflow_dispatch:
