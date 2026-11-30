@@ -12,6 +12,14 @@ EXECUTABLE="$("$PLIST" -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
 BUNDLE="$("$PLIST" -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
 BUILD="$("$PLIST" -c 'Print :CFBundleVersion' "$APP/Info.plist")"
 [[ "$BUNDLE" == com.juluo.app && "$BUILD" =~ ^[0-9]+$ ]]
+plutil -convert json -o "$WORK/Info.json" "$APP/Info.plist"
+node - "$WORK/Info.json" <<'JS'
+const fs = require('node:fs');
+const info = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+if (!info.CFBundleURLTypes?.some(item => item.CFBundleURLSchemes?.includes('quanquan-alipay-auth'))) throw new Error('missing Alipay App callback scheme');
+if (!['alipays', 'alipay'].every(scheme => info.LSApplicationQueriesSchemes?.includes(scheme))) throw new Error('missing Alipay query schemes');
+if (!info.dcloud_uniplugins?.some(group => group.hooksClass === 'QQAlipayAppHook' && group.plugins?.some(plugin => plugin.name === 'Quanquan-Alipay' && plugin.class === 'QQAlipayModule'))) throw new Error('missing Alipay native plugin or callback hook registration');
+JS
 APP_ID="${IOS_APP_ID:-__UNI__00E5E0E}"
 [[ -f "$APP/Pandora/apps/$APP_ID/www/app-config.js" ]]
 grep -q "appid=\"$APP_ID\"" "$APP/control.xml"

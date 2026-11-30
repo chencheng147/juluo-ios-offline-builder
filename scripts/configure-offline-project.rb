@@ -224,6 +224,8 @@ if info && !info.empty? && !dcloud_plugins.empty?
       end
     end
     puts "Registered #{dcloud_plugins.length} native plugin group(s) in #{plist}"
+    merge_script = File.join(__dir__, 'merge-plugin-plists.mjs')
+    abort 'native plugin plist merge failed' unless system('node', merge_script, plist, plugin_root)
   end
 end
 
