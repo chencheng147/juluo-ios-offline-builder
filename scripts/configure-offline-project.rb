@@ -51,8 +51,6 @@ target.build_configurations.each do |config|
   s['CURRENT_PROJECT_VERSION'] = options[:build]
   s['TARGETED_DEVICE_FAMILY'] = '1'
   s['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'
-  # Keep the approved launch PNG byte-for-byte verifiable in the exported IPA.
-  s['COMPRESS_PNG_FILES'] = 'NO'
   s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
   s['ENABLE_BITCODE'] = 'NO'
   flags = s['OTHER_LDFLAGS'] || ['$(inherited)']
@@ -173,13 +171,18 @@ end
 # Replace sample launch image resources with the approved existing brand.
 launch_image = File.join(project_dir, 'HBuilder-Hello', 'JuluoLaunchLogo.png')
 abort 'missing configured launch brand image' unless File.file?(launch_image)
+project.main_group.new_file(launch_image) unless project.files.any? { |ref| ref.real_path.to_s == launch_image }
 target.resources_build_phase.files.dup.each do |file|
-  next unless file.file_ref && File.basename(file.file_ref.path.to_s).match?(/\Adclogo(@[23]x)?\.png\z/)
+  next unless file.file_ref && File.basename(file.file_ref.path.to_s).match?(/\A(dclogo(@[23]x)?|JuluoLaunchLogo)\.png\z/)
   file.remove_from_project
 end
-launch_ref = project.files.find { |ref| ref.real_path.to_s == launch_image }
-launch_ref ||= project.main_group.new_file(launch_image)
-target.resources_build_phase.add_file_reference(launch_ref, true)
+# CopyPNGFile rewrites PNGs to CgBI even with compression disabled. Preserve
+# the approved PNG bytes in a declared build phase before code signing.
+launch_phase = target.shell_script_build_phases.find { |phase| phase.name == 'Install Juluo launch brand' }
+launch_phase ||= target.new_shell_script_build_phase('Install Juluo launch brand')
+launch_phase.input_paths = ['$(SRCROOT)/HBuilder-Hello/JuluoLaunchLogo.png']
+launch_phase.output_paths = ['$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/JuluoLaunchLogo.png']
+launch_phase.shell_script = '"/bin/cp" "${SCRIPT_INPUT_FILE_0}" "${SCRIPT_OUTPUT_FILE_0}"'
 
 project.save
 
