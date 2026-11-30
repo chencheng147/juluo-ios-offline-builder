@@ -77,10 +77,16 @@ jobs:
         working-directory: src
         env:
           VITE_API_BASE_URL: https://api.code-console.cn
+          VITE_NEARBY_TAB: '1'
+          VITE_NEARBY_PROTOTYPE: '0'
+          VITE_IM_PROTOTYPE: '0'
         run: pnpm --filter @juluo/mobile build:app
 
       - name: Check compiled resource version
         run: node scripts/validate-compiler-runtime.mjs --resources ./src/apps/mobile/dist/build/app
+
+      - name: Check compiled release features
+        run: node scripts/validate-release-features.mjs ./src/apps/mobile/dist/build/app
 
       - name: Vendor MapLibre framework
         run: |
