@@ -48,6 +48,7 @@ target.build_configurations.each do |config|
   s['MARKETING_VERSION'] = options[:version]
   s['CURRENT_PROJECT_VERSION'] = options[:build]
   s['TARGETED_DEVICE_FAMILY'] = '1'
+  s['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'
   s['IPHONEOS_DEPLOYMENT_TARGET'] ||= '15.5'
   s['ENABLE_BITCODE'] = 'NO'
   flags = s['OTHER_LDFLAGS'] || ['$(inherited)']
@@ -186,6 +187,7 @@ if info && !info.empty? && !dcloud_plugins.empty?
       end
     end
     pb(plist, 'Delete :dcloud_uniplugins', 'Add :dcloud_uniplugins array')
+    pb(plist, 'Add :CFBundleIconName string AppIcon')
     dcloud_plugins.each_with_index do |entry, i|
       base = ":dcloud_uniplugins:#{i}"
       pb(plist, "Add #{base} dict")
