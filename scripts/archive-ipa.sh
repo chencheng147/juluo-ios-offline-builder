@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 # Archive and export a signed IPA from the assembled HBuilder project.
 set -euo pipefail
 
@@ -38,7 +38,7 @@ EXPORT="$OUT_DIR/export"
 rm -rf "$ARCHIVE" "$EXPORT"
 mkdir -p "$EXPORT"
 
-cat > "$OUT_DIR/ExportOptions.plist" <<'PLIST'
+cat > "$OUT_DIR/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -48,6 +48,11 @@ cat > "$OUT_DIR/ExportOptions.plist" <<'PLIST'
   <key>teamID</key><string>MPXN9BL2FM</string>
   <key>uploadSymbols</key><false/>
   <key>destination</key><string>export</string>
+  <key>provisioningProfiles</key>
+  <dict>
+    <key>com.juluo.app</key>
+    <string>${PROFILE_UUID:-}</string>
+  </dict>
 </dict>
 </plist>
 PLIST
