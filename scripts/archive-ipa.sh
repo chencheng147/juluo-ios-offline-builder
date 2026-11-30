@@ -97,6 +97,10 @@ if ! unzip -p "$OUT_DIR/juluo.ipa" 'Payload/HBuilder.app/control.xml' | grep -q 
   echo "IPA control.xml does not point to $APP_ID" >&2
   exit 1
 fi
+if ! unzip -l "$OUT_DIR/juluo.ipa" | grep -q 'Frameworks/DCUniBase.framework/DCUniBase'; then
+  echo "IPA is missing Frameworks/DCUniBase.framework" >&2
+  exit 1
+fi
 echo "IPA: $OUT_DIR/juluo.ipa"
 
 
