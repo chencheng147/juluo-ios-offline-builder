@@ -7,6 +7,7 @@ APP_RESOURCES="${2:?app resources}"
 NATIVE_PLUGINS="${3:?native plugins}"
 APP_ID="${4:-__UNI__00E5E0E}"
 VERSION="${5:-0.1.0}"
+BUILD="${6:-${GITHUB_RUN_NUMBER:-1}}"
 
 PROJECT_DIR="$(find "$SDK_ROOT" -maxdepth 3 -type d -name 'HBuilder-Hello' | head -1)"
 if [[ -z "$PROJECT_DIR" ]]; then
@@ -88,7 +89,7 @@ ruby "$(dirname "$0")/configure-offline-project.rb" \
   --profile "${PROFILE_UUID:-}" \
   --appid "$APP_ID" \
   --version "$VERSION" \
-  --build "${GITHUB_RUN_NUMBER:-1}"
+  --build "$BUILD"
 
 # The DCloud template hardcodes dev-wildcard/another team; replace every
 # occurrence so the Pods post_install / base config cannot reintroduce it.
