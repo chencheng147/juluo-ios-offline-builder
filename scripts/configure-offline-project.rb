@@ -47,6 +47,7 @@ target.build_configurations.each do |config|
   end
   s['MARKETING_VERSION'] = options[:version]
   s['CURRENT_PROJECT_VERSION'] = options[:build]
+  s['TARGETED_DEVICE_FAMILY'] = '1'
   s['IPHONEOS_DEPLOYMENT_TARGET'] ||= '15.5'
   s['ENABLE_BITCODE'] = 'NO'
   flags = s['OTHER_LDFLAGS'] || ['$(inherited)']
