@@ -127,7 +127,11 @@ jobs:
           security default-keychain -s build.keychain
           security unlock-keychain -p "" build.keychain
           security import .secrets/juluo-dist.p12 -k build.keychain -P "$P12_PASSWORD" -A
+          security set-keychain-settings -lut 21600 build.keychain
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" build.keychain
+          security list-keychains -d user -s build.keychain
+          security unlock-keychain -p "" build.keychain
+          security find-identity -v -p codesigning build.keychain
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
           cp .secrets/juluo-app.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/juluo-app.mobileprovision"
           PROFILE_UUID="$(security cms -D -i .secrets/juluo-app.mobileprovision | plutil -extract UUID raw -)"
@@ -178,6 +182,7 @@ jobs:
           path: build/ipa/juluo.ipa
           if-no-files-found: warn
           retention-days: 7
+
 
 
 
