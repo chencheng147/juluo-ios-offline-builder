@@ -165,8 +165,7 @@ end
 
 project.save
 
-# Static Pods (use_frameworks! :linkage => :static) do not need the CocoaPods
-# embed phase. On the CI runner its codesign child can hang indefinitely.
+# Static Pods do not need CocoaPods' embed phase; its codesign hangs on CI.
 removed = []
 target.shell_script_build_phases.dup.each do |phase|
   next unless phase.name.to_s.include?('Embed Pods Frameworks')
@@ -174,6 +173,26 @@ target.shell_script_build_phases.dup.each do |phase|
   phase.remove_from_project
 end
 puts "removed embed phases: #{removed.inspect}" unless removed.empty?
+
+# DCloud ships dynamic frameworks (DCUniBase etc.) that must be embedded.
+# CocoaPods' embed phase is removed above because its codesign hangs on CI.
+sdk_libs = File.expand_path('../SDK/Libs', project_dir)
+dcloud_frameworks = %w[DCUniBase DCloudUTSExtAPI DCloudUTSFoundation].filter_map do |name|
+  path = File.join(sdk_libs, "#{name}.framework")
+  path if Dir.exist?(path)
+end
+unless dcloud_frameworks.empty?
+  embed_phase = target.copy_files_build_phases.find { |p| p.name == 'Embed DCloud Frameworks' }
+  embed_phase ||= target.new_copy_files_build_phase('Embed DCloud Frameworks')
+  embed_phase.dst_subfolder_spec = '10'
+  dcloud_frameworks.each do |path|
+    next if embed_phase.files_references.any? { |r| r.path == path }
+    ref = project.main_group.new_file(path)
+    build_file = embed_phase.add_file_reference(ref, true)
+    build_file.settings = { 'ATTRIBUTES' => ['CodeSignOnCopy', 'RemoveHeadersOnCopy'] }
+  end
+  puts "Embedded DCloud frameworks: #{dcloud_frameworks.map { |p| File.basename(p) }.join(', ')}"
+end
 project.save
 
 # Register native plugins in the app Info.plist.
