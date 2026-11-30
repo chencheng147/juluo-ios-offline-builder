@@ -1,0 +1,79 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+
+function privacyDeclarations(manifest) {
+  const app = manifest['app-plus'];
+  const privacy = app?.distribute?.ios?.privacyDescription ?? {};
+  for (const [key, value] of Object.entries(privacy)) {
+    if (key !== 'NSLocationWhenInUseUsageDescription') throw new Error(`unsupported native privacy key: ${key}`);
+    if (typeof value !== 'string' || !value.trim()) throw new Error('empty native location privacy description');
+  }
+  if (Object.hasOwn(app?.modules ?? {}, 'Geolocation') && !privacy.NSLocationWhenInUseUsageDescription) {
+    throw new Error('missing native location privacy declaration');
+  }
+  return privacy;
+}
+
+export function mergeManifestPlist(host, manifest) {
+  return mergeDisplayNames({ ...host, ...privacyDeclarations(manifest) }, manifest);
+}
+
+export function validateManifestPlist(host, manifest) {
+  for (const [key, value] of Object.entries(privacyDeclarations(manifest))) {
+    if (host[key] !== value) throw new Error('native privacy description differs from application manifest');
+  }
+  validateDisplayNames(host, manifest);
+}
+
+function applicationName(manifest) {
+  if (typeof manifest.name !== 'string' || !manifest.name.trim()) throw new Error('missing application display name');
+  return manifest.name;
+}
+
+export function mergeDisplayNames(host, manifest) {
+  const name = applicationName(manifest);
+  return { ...host, CFBundleDisplayName: name, CFBundleName: name };
+}
+
+export function validateDisplayNames(host, manifest) {
+  const name = applicationName(manifest);
+  if (host.CFBundleDisplayName !== name || host.CFBundleName !== name) throw new Error('application display name differs from manifest');
+}
+
+function localizedPlists(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && entry.name.endsWith('.lproj'))
+    .map(entry => path.join(directory, entry.name, 'InfoPlist.strings')).filter(file => fs.existsSync(file));
+}
+
+function readPlist(file) {
+  return JSON.parse(execFileSync('plutil', ['-convert', 'json', '-o', '-', file], { encoding: 'utf8' }));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [mode, plistPath, manifestPath] = process.argv.slice(2);
+  if (!['--merge', '--validate-json', '--validate-localizations'].includes(mode) || !plistPath || !manifestPath) throw new Error('usage: configure-manifest-plist.mjs --merge|--validate-json|--validate-localizations PLIST_OR_APP MANIFEST');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  if (mode === '--validate-json') {
+    validateManifestPlist(JSON.parse(fs.readFileSync(plistPath, 'utf8')), manifest);
+  } else if (mode === '--validate-localizations') {
+    for (const file of localizedPlists(plistPath)) validateDisplayNames(readPlist(file), manifest);
+  } else {
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'juluo-manifest-plist-'));
+    try {
+      const json = path.join(temp, 'Info.json');
+      for (const file of [plistPath, ...localizedPlists(path.dirname(plistPath))]) {
+        const host = readPlist(file);
+        const merged = file === plistPath ? mergeManifestPlist(host, manifest) : mergeDisplayNames(host, manifest);
+        fs.writeFileSync(json, JSON.stringify(merged));
+        execFileSync('plutil', ['-convert', 'xml1', '-o', file, json]);
+      }
+    } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
+  }
+  console.log('Application manifest display name and privacy configuration verified');
+}

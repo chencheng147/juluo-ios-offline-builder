@@ -20,6 +20,10 @@ test('SDK assembly embeds the iOS device framework shipped inside an xcframework
   const bin = path.join(temp, 'bin');
   for (const dir of [project + '/HBuilder-Hello.xcodeproj', resources, bin]) fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(resources, 'app-config.js'), '/* app fixture */');
+  fs.writeFileSync(path.join(project, 'Podfile'), "uniapp_subspecs = ['Core', 'Audio']\n");
+  fs.writeFileSync(path.join(project, 'uniapp_config.rb'), 'UNIAPP_PLIST_VALUES = { capabilities: { sign_in_with_apple: false } }.freeze\n');
+  const manifest = path.join(temp, 'manifest.json');
+  fs.writeFileSync(manifest, JSON.stringify({ 'app-plus': { modules: { Geolocation: {}, OAuth: {} }, distribute: { sdkConfigs: { oauth: { apple: {} } } } } }));
   // External CocoaPods / Ruby / rsync tools are not under test. Exercise the
   // actual assembly entry point, leaving framework selection and files real.
   for (const [name, body] of Object.entries({
@@ -43,12 +47,14 @@ test('SDK assembly embeds the iOS device framework shipped inside an xcframework
     fs.writeFileSync(path.join(framework, name), binary);
   }
   const toolPath = process.platform === 'win32' ? `$(cygpath -u "${shellPath(bin)}")` : shellPath(bin);
-  const invocation = `export PATH="${toolPath}:$PATH"\nbash "${shellPath(prepare)}" "${shellPath(sdk)}" "${shellPath(resources)}" "${shellPath(temp)}/plugins"`;
+  const invocation = `export PATH="${toolPath}:$PATH"\nbash "${shellPath(prepare)}" "${shellPath(sdk)}" "${shellPath(resources)}" "${shellPath(temp)}/plugins" __UNI__00E5E0E 0.1.0 129 "${shellPath(manifest)}"`;
   const run = spawnSync(bash, ['-c', invocation], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stdout + run.stderr);
   const staged = path.join(project, 'EmbeddedFrameworks/DCloudUTSExtAPI.framework/DCloudUTSExtAPI');
   assert.ok(fs.existsSync(staged), 'assembly silently omitted the required DCloudUTSExtAPI device library');
   assert.deepEqual(fs.readFileSync(staged), binary);
+  assert.match(fs.readFileSync(path.join(project, 'Podfile'), 'utf8'), /'Oauth-Apple'/);
+  assert.match(fs.readFileSync(path.join(project, 'uniapp_config.rb'), 'utf8'), /sign_in_with_apple: true/);
   const simulator = Buffer.from(binary);
   simulator.writeUInt32LE(7, 40);
   fs.writeFileSync(path.join(libs, 'DCloudUTSExtAPI.xcframework/ios-arm64/DCloudUTSExtAPI.framework/DCloudUTSExtAPI'), simulator);

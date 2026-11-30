@@ -13,6 +13,10 @@ BUNDLE="$("$PLIST" -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
 BUILD="$("$PLIST" -c 'Print :CFBundleVersion' "$APP/Info.plist")"
 [[ "$BUNDLE" == com.juluo.app && "$BUILD" =~ ^[0-9]+$ ]]
 plutil -convert json -o "$WORK/Info.json" "$APP/Info.plist"
+node "$(dirname "$0")/configure-manifest-plist.mjs" --validate-json \
+  "$WORK/Info.json" "${IOS_SOURCE_MANIFEST:-./src/apps/mobile/src/manifest.json}"
+node "$(dirname "$0")/configure-manifest-plist.mjs" --validate-localizations \
+  "$APP" "${IOS_SOURCE_MANIFEST:-./src/apps/mobile/src/manifest.json}"
 node --input-type=module - "$WORK/Info.json" "$(dirname "$0")/configure-appkey.mjs" <<'JS'
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -44,4 +48,12 @@ codesign --verify --deep --strict --verbose=2 "$APP"
 codesign -dv "$APP" 2>&1 | grep -q '^TeamIdentifier=MPXN9BL2FM$'
 security cms -D -i "$APP/embedded.mobileprovision" > "$WORK/profile.plist"
 [[ "$("$PLIST" -c 'Print :Entitlements:application-identifier' "$WORK/profile.plist")" == MPXN9BL2FM.com.juluo.app ]]
+codesign -d --entitlements :- "$APP" > "$WORK/signed-entitlements.plist"
+plutil -convert json -o "$WORK/signed-entitlements.json" "$WORK/signed-entitlements.plist"
+bash "$(dirname "$0")/read-profile-entitlements.sh" "$WORK/profile.plist" "$WORK/profile-entitlements.json"
+plutil -convert json -o "$WORK/features.json" "$APP/PandoraApi.bundle/feature.plist"
+xcrun otool -ov "$APP/$EXECUTABLE" > "$WORK/objc-metadata.txt"
+node "$(dirname "$0")/validate-apple-runtime.mjs" \
+  "$WORK/objc-metadata.txt" "$WORK/features.json" "$WORK/signed-entitlements.json" "$WORK/profile-entitlements.json"
+
 echo "IPA verified: bundle=$BUNDLE build=$BUILD appid=$APP_ID"

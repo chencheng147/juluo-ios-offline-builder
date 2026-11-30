@@ -160,7 +160,8 @@ jobs:
             ./src/apps/mobile/nativeplugins \
             __UNI__00E5E0E \
             0.1.0 \
-            "$IOS_BUILD_NUMBER"
+            "$IOS_BUILD_NUMBER" \
+            ./src/apps/mobile/src/manifest.json
 
       - name: Archive and export IPA
         env:

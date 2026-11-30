@@ -26,9 +26,11 @@ OptionParser.new do |o|
   o.on('--appid ID') { |v| options[:app_id] = v }
   o.on('--version V') { |v| options[:version] = v }
   o.on('--build N') { |v| options[:build] = v }
+  o.on('--manifest PATH') { |v| options[:manifest] = v }
 end.parse!
 
 abort 'missing --project' if options[:project].empty?
+abort 'missing --manifest' if options[:manifest].to_s.empty?
 project = Xcodeproj::Project.open(options[:project])
 target = project.targets.find { |t| t.product_type == 'com.apple.product-type.application' }
 abort "no application target in #{options[:project]}" unless target
@@ -201,6 +203,7 @@ info = target.build_configurations.map { |c| c.build_settings['INFOPLIST_FILE'] 
 abort 'missing application Info.plist setting' if info.to_s.empty?
 app_plist = File.expand_path(File.join(project_dir, info))
 abort 'missing application Info.plist file' unless File.file?(app_plist)
+abort 'manifest privacy injection failed' unless system('node', File.join(__dir__, 'configure-manifest-plist.mjs'), '--merge', app_plist, options[:manifest])
 abort 'offline AppKey injection failed' unless system('node', File.join(__dir__, 'configure-appkey.mjs'), app_plist)
 if info && !info.empty? && !dcloud_plugins.empty?
   plist = File.expand_path(File.join(project_dir, info))
