@@ -198,6 +198,10 @@ project.save
 
 # Register native plugins in the app Info.plist.
 info = target.build_configurations.map { |c| c.build_settings['INFOPLIST_FILE'] }.compact.first
+abort 'missing application Info.plist setting' if info.to_s.empty?
+app_plist = File.expand_path(File.join(project_dir, info))
+abort 'missing application Info.plist file' unless File.file?(app_plist)
+abort 'offline AppKey injection failed' unless system('node', File.join(__dir__, 'configure-appkey.mjs'), app_plist)
 if info && !info.empty? && !dcloud_plugins.empty?
   plist = File.expand_path(File.join(project_dir, info))
   if File.exist?(plist)

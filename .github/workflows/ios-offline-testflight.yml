@@ -23,6 +23,11 @@ jobs:
       - name: Checkout builder
         uses: actions/checkout@v4
 
+      - name: Check offline AppKey secret
+        env:
+          IOS_DCLOUD_APPKEY: ${{ secrets.IOS_DCLOUD_APPKEY }}
+        run: node scripts/configure-appkey.mjs
+
       - name: Select Xcode
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
@@ -144,6 +149,8 @@ jobs:
           echo "IOS_BUILD_NUMBER=$(cat build-number.txt)" >> "$GITHUB_ENV"
 
       - name: Assemble offline SDK and install pods
+        env:
+          IOS_DCLOUD_APPKEY: ${{ secrets.IOS_DCLOUD_APPKEY }}
         run: |
           set -euo pipefail
           gem install xcodeproj cocoapods --no-document
@@ -156,10 +163,13 @@ jobs:
             "$IOS_BUILD_NUMBER"
 
       - name: Archive and export IPA
+        env:
+          IOS_DCLOUD_APPKEY: ${{ secrets.IOS_DCLOUD_APPKEY }}
         run: bash scripts/archive-ipa.sh "$(cat offline-sdk/.juluo-project-dir)" ./build/ipa
 
       - name: Upload TestFlight
         env:
+          IOS_DCLOUD_APPKEY: ${{ secrets.IOS_DCLOUD_APPKEY }}
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
           ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
           ASC_KEY_PATH: .secrets/AuthKey_KV696W6V28.p8

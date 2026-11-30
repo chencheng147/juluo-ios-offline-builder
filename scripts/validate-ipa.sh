@@ -13,6 +13,13 @@ BUNDLE="$("$PLIST" -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
 BUILD="$("$PLIST" -c 'Print :CFBundleVersion' "$APP/Info.plist")"
 [[ "$BUNDLE" == com.juluo.app && "$BUILD" =~ ^[0-9]+$ ]]
 plutil -convert json -o "$WORK/Info.json" "$APP/Info.plist"
+node --input-type=module - "$WORK/Info.json" "$(dirname "$0")/configure-appkey.mjs" <<'JS'
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const { validateArtifactAppKey } = await import(pathToFileURL(process.argv[3]));
+const info = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+validateArtifactAppKey(info.dcloud_appkey, process.env.IOS_DCLOUD_APPKEY);
+JS
 node - "$WORK/Info.json" <<'JS'
 const fs = require('node:fs');
 const info = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
