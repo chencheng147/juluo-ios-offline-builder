@@ -51,7 +51,7 @@ target.build_configurations.each do |config|
   s['CURRENT_PROJECT_VERSION'] = options[:build]
   s['TARGETED_DEVICE_FAMILY'] = '1'
   s['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'
-  s['IPHONEOS_DEPLOYMENT_TARGET'] ||= '15.5'
+  s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
   s['ENABLE_BITCODE'] = 'NO'
   flags = s['OTHER_LDFLAGS'] || ['$(inherited)']
   flags = [flags] unless flags.is_a?(Array)
@@ -79,7 +79,10 @@ plugin_root = options[:plugins].empty? ? nil : File.expand_path(options[:plugins
 dcloud_plugins = []
 framework_paths = []
 library_paths = []
-linked_frameworks = []
+# The SDK File pod uses CMTimeGetSeconds but omits CoreMedia in its podspec.
+# Link it explicitly instead of relying on the sample CameraGallery module.
+target.add_system_framework('CoreMedia')
+linked_frameworks = ['CoreMedia']
 
 if plugin_root && Dir.exist?(plugin_root)
   Dir.glob(File.join(plugin_root, '*', 'package.json')).sort.each do |pkg_path|
