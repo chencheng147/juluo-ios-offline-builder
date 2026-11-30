@@ -1,4 +1,4 @@
-name: iOS offline TestFlight
+﻿name: iOS offline TestFlight
 
 on:
   workflow_dispatch:
@@ -150,21 +150,6 @@ jobs:
           cat build-number.txt
           echo "IOS_BUILD_NUMBER=$(cat build-number.txt)" >> "$GITHUB_ENV"
 
-      - name: Cache CocoaPods
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cocoapods/repos
-            ~/Library/Caches/CocoaPods
-            offline-sdk/SDK/HBuilder-Hello/Pods
-          key: ios-pods-5.34-v1
-
-      - name: Cache Xcode DerivedData
-        uses: actions/cache@v4
-        with:
-          path: build/DerivedData
-          key: ios-derived-5.34-v1
-
       - name: Assemble offline SDK and install pods
         run: |
           set -euo pipefail
@@ -195,6 +180,7 @@ jobs:
           path: build/ipa/juluo.ipa
           if-no-files-found: warn
           retention-days: 7
+
 
 
 
