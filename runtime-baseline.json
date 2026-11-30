@@ -1,0 +1,10 @@
+{
+  "runtimeVersion": "5.34",
+  "cliVersion": "3.0.0-5030420261029002",
+  "sdkArchiveSha256": "8b84cac86c8bd7224fbce3375d61d19cc2c1b1595e4abf6fa9561741ec90a22e",
+  "frameworkUuids": {
+    "DCUniBase": "2af6b4c3df9a3c61bf7a193fb1f2f515",
+    "DCloudUTSExtAPI": "141a3931ae0e330fa2460f364cf16455",
+    "DCloudUTSFoundation": "d19a332110763157aeb78b63f8a78036"
+  }
+}

@@ -70,11 +70,17 @@ jobs:
         working-directory: src
         run: pnpm install --frozen-lockfile
 
+      - name: Check compiler version baseline
+        run: node scripts/validate-compiler-runtime.mjs --package ./src/apps/mobile/package.json
+
       - name: Build UniApp app resources
         working-directory: src
         env:
           VITE_API_BASE_URL: https://api.code-console.cn
         run: pnpm --filter @juluo/mobile build:app
+
+      - name: Check compiled resource version
+        run: node scripts/validate-compiler-runtime.mjs --resources ./src/apps/mobile/dist/build/app
 
       - name: Vendor MapLibre framework
         run: |
@@ -103,6 +109,7 @@ jobs:
           if [[ ! -f offline-sdk.zip ]]; then
             curl -fL --retry 3 -o offline-sdk.zip "$IOS_OFFLINE_SDK_URL"
           fi
+          node scripts/validate-compiler-runtime.mjs --sdk-zip offline-sdk.zip
           mkdir offline-sdk
           unzip -q offline-sdk.zip -d offline-sdk
           rm -rf offline-sdk/__MACOSX

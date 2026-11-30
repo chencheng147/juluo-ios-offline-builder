@@ -20,6 +20,9 @@ if [[ -z "$APP" ]]; then
   exit 1
 fi
 
+# Check the actual base runtime against the new resources before replacement.
+node "$(dirname "$0")/validate-compiler-runtime.mjs" --app "$APP" --resources "$RESOURCES"
+
 # Capture the existing entitlements before touching the bundle.
 codesign -d --entitlements :- "$APP" > "$WORK/entitlements.plist" 2>/dev/null || true
 if [[ ! -s "$WORK/entitlements.plist" ]]; then
@@ -34,6 +37,7 @@ if [[ ! -d "$WWW" ]]; then
   exit 1
 fi
 rsync -a --delete "$RESOURCES/" "$WWW/"
+node "$(dirname "$0")/validate-compiler-runtime.mjs" --app "$APP" --resources "$WWW"
 
 cp "$PROFILE" "$APP/embedded.mobileprovision"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$APP/Info.plist"

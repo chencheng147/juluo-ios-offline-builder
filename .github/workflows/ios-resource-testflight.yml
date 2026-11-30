@@ -69,11 +69,19 @@ jobs:
         working-directory: src
         run: pnpm install --frozen-lockfile
 
+      - name: Check packaging regressions and compiler baseline
+        run: |
+          node --test tests/*.test.mjs
+          node scripts/validate-compiler-runtime.mjs --package ./src/apps/mobile/package.json
+
       - name: Build UniApp app resources
         working-directory: src
         env:
           VITE_API_BASE_URL: https://api.code-console.cn
         run: pnpm --filter @juluo/mobile build:app
+
+      - name: Check compiled resource version
+        run: node scripts/validate-compiler-runtime.mjs --resources ./src/apps/mobile/dist/build/app
 
       - name: Materialize signing files
         env:

@@ -10,6 +10,8 @@ VERSION="${5:-0.1.0}"
 BUILD="${6:-${GITHUB_RUN_NUMBER:-1}}"
 SOURCE_MANIFEST="${7:?application manifest}"
 
+node "$(dirname "$0")/validate-compiler-runtime.mjs" --resources "$APP_RESOURCES"
+
 PROJECT_DIR="$(find "$SDK_ROOT" -maxdepth 3 -type d -name 'HBuilder-Hello' | head -1)"
 if [[ -z "$PROJECT_DIR" ]]; then
   echo "HBuilder-Hello not found under $SDK_ROOT" >&2

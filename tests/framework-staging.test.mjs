@@ -20,6 +20,8 @@ test('SDK assembly embeds the iOS device framework shipped inside an xcframework
   const bin = path.join(temp, 'bin');
   for (const dir of [project + '/HBuilder-Hello.xcodeproj', resources, bin]) fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(resources, 'app-config.js'), '/* app fixture */');
+  fs.writeFileSync(path.join(resources, 'manifest.json'), JSON.stringify({ plus: { 'uni-app': { compilerVersion: '5.34' } } }));
+  fs.writeFileSync(path.join(resources, 'app-config-service.js'), '__uniConfig = {"compilerVersion":"5.34"};');
   fs.writeFileSync(path.join(project, 'Podfile'), "uniapp_subspecs = ['Core', 'Audio']\n");
   fs.writeFileSync(path.join(project, 'uniapp_config.rb'), 'UNIAPP_PLIST_VALUES = { capabilities: { sign_in_with_apple: false } }.freeze\n');
   const manifest = path.join(temp, 'manifest.json');
