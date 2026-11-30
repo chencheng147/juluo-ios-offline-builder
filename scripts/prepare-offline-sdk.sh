@@ -71,6 +71,21 @@ if [[ -d "$NATIVE_PLUGINS" ]]; then
   rsync -a --delete "$NATIVE_PLUGINS/" "$PROJECT_DIR/nativeplugins/"
 fi
 
+# DCloud .framework files are thin/fat simulator+device bundles. App Store
+# rejects x86_64 slices, so stage arm64-only copies for embedding.
+EMBED_DIR="$PROJECT_DIR/EmbeddedFrameworks"
+rm -rf "$EMBED_DIR"
+mkdir -p "$EMBED_DIR"
+for name in DCUniBase DCloudUTSExtAPI DCloudUTSFoundation; do
+  src="$PROJECT_DIR/../SDK/Libs/$name.framework"
+  [[ -d "$src" ]] || continue
+  cp -R "$src" "$EMBED_DIR/$name.framework"
+  bin="$EMBED_DIR/$name.framework/$name"
+  if [[ -f "$bin" ]]; then
+    lipo -thin arm64 "$bin" -output "$bin.arm64" 2>/dev/null && mv "$bin.arm64" "$bin" || rm -f "$bin.arm64"
+  fi
+done
+
 if ! command -v pod >/dev/null 2>&1; then
   gem install cocoapods --no-document
 fi
