@@ -18,7 +18,7 @@ permissions:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 120
+    timeout-minutes: 40
     steps:
       - name: Checkout builder
         uses: actions/checkout@v4
@@ -178,5 +178,6 @@ jobs:
           path: build/ipa/juluo.ipa
           if-no-files-found: warn
           retention-days: 7
+
 
 
