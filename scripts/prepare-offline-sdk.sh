@@ -27,6 +27,8 @@ rsync -a --delete "$APP_RESOURCES/" "$WWW/"
 # The offline SDK ships an empty AppIcon catalog; install the real app icon
 # from the built app's brand assets (no separate binary assets in this repo).
 BRAND="$APP_RESOURCES/static/brand"
+"${PYTHON:-python3}" "$(dirname "$0")/configure-launch-screen.py" --configure \
+  "$PROJECT_DIR" "$SOURCE_MANIFEST" "$BRAND/juluo-logo-v4-256.png"
 ICON_DIR="$PROJECT_DIR/HBuilder/Images.xcassets/AppIcon.appiconset"
 if [[ -f "$BRAND/juluo-logo-v4-1024.png" ]]; then
   mkdir -p "$ICON_DIR"

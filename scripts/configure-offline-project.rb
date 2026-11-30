@@ -51,6 +51,8 @@ target.build_configurations.each do |config|
   s['CURRENT_PROJECT_VERSION'] = options[:build]
   s['TARGETED_DEVICE_FAMILY'] = '1'
   s['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'
+  # Keep the approved launch PNG byte-for-byte verifiable in the exported IPA.
+  s['COMPRESS_PNG_FILES'] = 'NO'
   s['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
   s['ENABLE_BITCODE'] = 'NO'
   flags = s['OTHER_LDFLAGS'] || ['$(inherited)']
@@ -167,6 +169,17 @@ target.build_configurations.each do |config|
     s['LIBRARY_SEARCH_PATHS'] = existing
   end
 end
+
+# Replace sample launch image resources with the approved existing brand.
+launch_image = File.join(project_dir, 'HBuilder-Hello', 'JuluoLaunchLogo.png')
+abort 'missing configured launch brand image' unless File.file?(launch_image)
+target.resources_build_phase.files.dup.each do |file|
+  next unless file.file_ref && File.basename(file.file_ref.path.to_s).match?(/\Adclogo(@[23]x)?\.png\z/)
+  file.remove_from_project
+end
+launch_ref = project.files.find { |ref| ref.real_path.to_s == launch_image }
+launch_ref ||= project.main_group.new_file(launch_image)
+target.resources_build_phase.add_file_reference(launch_ref, true)
 
 project.save
 

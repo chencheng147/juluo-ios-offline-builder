@@ -17,6 +17,9 @@ node "$(dirname "$0")/configure-manifest-plist.mjs" --validate-json \
   "$WORK/Info.json" "${IOS_SOURCE_MANIFEST:-./src/apps/mobile/src/manifest.json}"
 node "$(dirname "$0")/configure-manifest-plist.mjs" --validate-localizations \
   "$APP" "${IOS_SOURCE_MANIFEST:-./src/apps/mobile/src/manifest.json}"
+"${PYTHON:-python3}" "$(dirname "$0")/configure-launch-screen.py" --validate-app \
+  "$APP" "${IOS_SOURCE_MANIFEST:-./src/apps/mobile/src/manifest.json}" \
+  "${IOS_LAUNCH_LOGO:-./src/apps/mobile/src/static/brand/juluo-logo-v4-256.png}"
 node --input-type=module - "$WORK/Info.json" "$(dirname "$0")/configure-appkey.mjs" <<'JS'
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';

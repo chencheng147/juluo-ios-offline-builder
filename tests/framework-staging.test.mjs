@@ -22,10 +22,14 @@ test('SDK assembly embeds the iOS device framework shipped inside an xcframework
   fs.writeFileSync(path.join(resources, 'app-config.js'), '/* app fixture */');
   fs.writeFileSync(path.join(resources, 'manifest.json'), JSON.stringify({ plus: { 'uni-app': { compilerVersion: '5.34' } } }));
   fs.writeFileSync(path.join(resources, 'app-config-service.js'), '__uniConfig = {"compilerVersion":"5.34"};');
+  fs.mkdirSync(path.join(resources, 'static/brand'), { recursive: true });
+  fs.writeFileSync(path.join(resources, 'static/brand/juluo-logo-v4-256.png'), 'brand-fixture');
+  fs.mkdirSync(path.join(project, 'HBuilder-Hello'), { recursive: true });
+  fs.writeFileSync(path.join(project, 'HBuilder-Hello/LaunchScreen.storyboard'), '<document><label text="HBuilder Hello"/><imageView image="dclogo.png"/></document>');
   fs.writeFileSync(path.join(project, 'Podfile'), "uniapp_subspecs = ['Core', 'Audio']\n");
   fs.writeFileSync(path.join(project, 'uniapp_config.rb'), 'UNIAPP_PLIST_VALUES = { capabilities: { sign_in_with_apple: false } }.freeze\n');
   const manifest = path.join(temp, 'manifest.json');
-  fs.writeFileSync(manifest, JSON.stringify({ 'app-plus': { modules: { Geolocation: {}, OAuth: {} }, distribute: { sdkConfigs: { oauth: { apple: {} } } } } }));
+  fs.writeFileSync(manifest, JSON.stringify({ name: '聚落', 'app-plus': { modules: { Geolocation: {}, OAuth: {} }, distribute: { sdkConfigs: { oauth: { apple: {} } } } } }));
   // External CocoaPods / Ruby / rsync tools are not under test. Exercise the
   // actual assembly entry point, leaving framework selection and files real.
   for (const [name, body] of Object.entries({
@@ -49,7 +53,7 @@ test('SDK assembly embeds the iOS device framework shipped inside an xcframework
     fs.writeFileSync(path.join(framework, name), binary);
   }
   const toolPath = process.platform === 'win32' ? `$(cygpath -u "${shellPath(bin)}")` : shellPath(bin);
-  const invocation = `export PATH="${toolPath}:$PATH"\nbash "${shellPath(prepare)}" "${shellPath(sdk)}" "${shellPath(resources)}" "${shellPath(temp)}/plugins" __UNI__00E5E0E 0.1.0 129 "${shellPath(manifest)}"`;
+  const invocation = `export PATH="${toolPath}:$PATH"\nexport PYTHON="${process.platform === 'win32' ? 'python' : 'python3'}"\nbash "${shellPath(prepare)}" "${shellPath(sdk)}" "${shellPath(resources)}" "${shellPath(temp)}/plugins" __UNI__00E5E0E 0.1.0 129 "${shellPath(manifest)}"`;
   const run = spawnSync(bash, ['-c', invocation], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stdout + run.stderr);
   const staged = path.join(project, 'EmbeddedFrameworks/DCloudUTSExtAPI.framework/DCloudUTSExtAPI');
