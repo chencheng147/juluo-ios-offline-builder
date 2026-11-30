@@ -1,4 +1,4 @@
-﻿name: iOS offline TestFlight
+name: iOS offline TestFlight
 
 on:
   workflow_dispatch:
@@ -138,6 +138,18 @@ jobs:
           echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
           echo "profile uuid=$PROFILE_UUID"
 
+      - name: Resolve next build number
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
+          ASC_KEY_PATH: .secrets/AuthKey_KV696W6V28.p8
+          IOS_BUILD_FLOOR: '124'
+        run: |
+          set -euo pipefail
+          node scripts/next-build-number.mjs > build-number.txt
+          cat build-number.txt
+          echo "IOS_BUILD_NUMBER=$(cat build-number.txt)" >> "$GITHUB_ENV"
+
       - name: Cache CocoaPods
         uses: actions/cache@v4
         with:
@@ -162,7 +174,8 @@ jobs:
             ./src/apps/mobile/dist/build/app \
             ./src/apps/mobile/nativeplugins \
             __UNI__00E5E0E \
-            0.1.0
+            0.1.0 \
+            "$IOS_BUILD_NUMBER"
 
       - name: Archive and export IPA
         run: bash scripts/archive-ipa.sh "$(cat offline-sdk/.juluo-project-dir)" ./build/ipa
