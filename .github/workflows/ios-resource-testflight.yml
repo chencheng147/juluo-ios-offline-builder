@@ -8,9 +8,9 @@ on:
         required: true
         default: main
       build_number:
-        description: New CFBundleVersion
-        required: true
-        default: '117'
+        description: New CFBundleVersion；留空自动取 ASC 最大值+1
+        required: false
+        default: ''
 
 concurrency:
   group: juluo-ios-resource-testflight
@@ -92,6 +92,19 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" build.keychain
           security find-identity -v -p codesigning
 
+      - name: Resolve next build number
+        if: ${{ inputs.build_number == '' }}
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
+          ASC_KEY_PATH: .secrets/AuthKey_KV696W6V28.p8
+          IOS_BUILD_FLOOR: '124'
+        run: |
+          set -euo pipefail
+          node scripts/next-build-number.mjs > build-number.txt
+          cat build-number.txt
+          echo "IOS_BUILD_NUMBER=$(cat build-number.txt)" >> "$GITHUB_ENV"
+
       - name: Download base IPA
         env:
           BASE_IPA_URL: ${{ secrets.BASE_IPA_URL }}
@@ -104,13 +117,14 @@ jobs:
       - name: Resign with new resources
         env:
           PROFILE_PATH: .secrets/juluo-app.mobileprovision
+          INPUT_BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           set -euo pipefail
           bash scripts/resign-resource-ipa.sh \
             ./base.ipa \
             ./src/apps/mobile/dist/build/app \
             ./out/juluo.ipa \
-            "${{ inputs.build_number }}"
+            "${INPUT_BUILD_NUMBER:-$IOS_BUILD_NUMBER}"
 
       - name: Upload TestFlight
         env:
