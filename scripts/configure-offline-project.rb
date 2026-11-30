@@ -165,9 +165,13 @@ project.save
 
 # Static Pods (use_frameworks! :linkage => :static) do not need the CocoaPods
 # embed phase. On the CI runner its codesign child can hang indefinitely.
-target.build_phases.delete_if do |phase|
-  phase.respond_to?(:name) && phase.name.to_s.include?('Embed Pods Frameworks')
+removed = []
+target.shell_script_build_phases.dup.each do |phase|
+  next unless phase.name.to_s.include?('Embed Pods Frameworks')
+  removed << phase.name
+  phase.remove_from_project
 end
+puts "removed embed phases: #{removed.inspect}" unless removed.empty?
 project.save
 
 # Register native plugins in the app Info.plist.
