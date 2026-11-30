@@ -177,10 +177,10 @@ puts "removed embed phases: #{removed.inspect}" unless removed.empty?
 # DCloud ships dynamic frameworks (DCUniBase etc.) that must be embedded.
 # CocoaPods' embed phase is removed above because its codesign hangs on CI.
 sdk_libs = File.join(project_dir, 'EmbeddedFrameworks')
-sdk_libs = File.expand_path('../SDK/Libs', project_dir) unless Dir.exist?(sdk_libs)
-dcloud_frameworks = %w[DCUniBase DCloudUTSExtAPI DCloudUTSFoundation].filter_map do |name|
+dcloud_frameworks = %w[DCUniBase DCloudUTSExtAPI DCloudUTSFoundation].map do |name|
   path = File.join(sdk_libs, "#{name}.framework")
-  path if Dir.exist?(path)
+  abort "missing staged device framework: #{name}" unless File.file?(File.join(path, name))
+  path
 end
 unless dcloud_frameworks.empty?
   embed_phase = target.copy_files_build_phases.find { |p| p.name == 'Embed DCloud Frameworks' }

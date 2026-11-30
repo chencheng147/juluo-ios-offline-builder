@@ -58,25 +58,18 @@ jobs:
           cache: pnpm
           cache-dependency-path: src/pnpm-lock.yaml
 
+      - name: Check native packaging regressions
+        run: node --test tests/*.test.mjs
+
       - name: Install dependencies
         working-directory: src
         run: pnpm install --frozen-lockfile
 
       - name: Build UniApp app resources
         working-directory: src
+        env:
+          VITE_API_BASE_URL: https://api.code-console.cn
         run: pnpm --filter @juluo/mobile build:app
-
-      - name: Vendor MapLibre framework
-        run: |
-          set -euo pipefail
-          mkdir -p build/maplibre
-          curl -fL --retry 3 -o build/maplibre/MapLibre.static.xcframework.zip \
-            https://github.com/maplibre/maplibre-native/releases/download/ios-v7.1.0/MapLibre.static.xcframework.zip
-          unzip -oq build/maplibre/MapLibre.static.xcframework.zip -d build/maplibre
-          FRAMEWORK="$(find build/maplibre -maxdepth 2 -name '*.xcframework' -type d | head -1)"
-          test -n "$FRAMEWORK"
-          mkdir -p src/apps/mobile/nativeplugins/Quanquan-Maps/ios
-          rsync -a --delete "$FRAMEWORK" src/apps/mobile/nativeplugins/Quanquan-Maps/ios/
 
       - name: Vendor MapLibre framework
         run: |

@@ -1,0 +1,133 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+export function readImage(file) {
+  const bytes = fs.readFileSync(file);
+  if (bytes.length < 32 || bytes.readUInt32LE(0) !== 0xfeedfacf) {
+    throw new Error(`expected thin arm64 Mach-O (no simulator/fat binary): ${file}`);
+  }
+  if (bytes.readUInt32LE(4) !== 0x100000c) throw new Error(`non-arm64 binary: ${file}`);
+  const dependencies = [];
+  const rpaths = [];
+  let platform;
+  let offset = 32;
+  const end = 32 + bytes.readUInt32LE(20);
+  if (end > bytes.length) throw new Error(`truncated Mach-O: ${file}`);
+  for (let i = 0; i < bytes.readUInt32LE(16); i++) {
+    if (offset + 8 > end) throw new Error(`truncated load command: ${file}`);
+    const command = bytes.readUInt32LE(offset);
+    const size = bytes.readUInt32LE(offset + 4);
+    if (size < 8 || offset + size > end) throw new Error(`invalid load command: ${file}`);
+    if (command === 0x32) {
+      if (size < 24) throw new Error(`invalid build version: ${file}`);
+      platform = bytes.readUInt32LE(offset + 8);
+    } else if (command === 0x25 && platform === undefined) {
+      platform = 2; // LC_VERSION_MIN_IPHONEOS (older iOS frameworks)
+    }
+    if (command === 0x8000001c) {
+      if (size < 12) throw new Error(`invalid rpath command: ${file}`);
+      const start = offset + bytes.readUInt32LE(offset + 8);
+      const zero = bytes.indexOf(0, start);
+      if (start < offset + 12 || start >= offset + size || zero < start || zero >= offset + size) {
+        throw new Error(`invalid rpath name: ${file}`);
+      }
+      rpaths.push(bytes.toString('utf8', start, zero));
+    }
+    if ([0xc, 0x80000018, 0x8000001f, 0x20, 0x80000023].includes(command)) {
+      if (size < 24) throw new Error(`invalid dylib command: ${file}`);
+      const start = offset + bytes.readUInt32LE(offset + 8);
+      const zero = bytes.indexOf(0, start);
+      if (start < offset + 24 || start >= offset + size || zero < start || zero >= offset + size) {
+        throw new Error(`invalid dylib name: ${file}`);
+      }
+      dependencies.push({ name: bytes.toString('utf8', start, zero), weak: command === 0x80000018 });
+    }
+    offset += size;
+  }
+  if (offset !== end) throw new Error(`inconsistent load command count: ${file}`);
+  if (platform !== 2) throw new Error(`not an iOS device binary (platform=${platform}): ${file}`);
+  return { dependencies, rpaths };
+}
+
+export function validateNativeBundle(app, executable = 'HBuilder') {
+  app = fs.realpathSync(app);
+  if (path.basename(executable) !== executable) throw new Error('invalid App executable name');
+  const main = path.join(app, executable);
+  const queue = [{ file: main, inherited: [] }];
+  const expand = (name, file) => name.replace(/^@loader_path(?=\/|$)/, path.dirname(file)).replace(/^@executable_path(?=\/|$)/, app);
+  const frameworks = path.join(app, 'Frameworks');
+  if (fs.existsSync(frameworks)) {
+    for (const entry of fs.readdirSync(frameworks, { withFileTypes: true })) {
+      if (entry.name.endsWith('.framework')) queue.push({ file: path.join(frameworks, entry.name, entry.name.slice(0, -10)), inherited: [] });
+      else if (entry.name.endsWith('.dylib')) queue.push({ file: path.join(frameworks, entry.name), inherited: [] });
+    }
+  }
+  const checked = new Set();
+  const dependencies = [];
+  while (queue.length) {
+    const { file, inherited } = queue.shift();
+    if (checked.has(file)) continue;
+    const image = readImage(file);
+    checked.add(file);
+    const search = [...image.rpaths.map(name => expand(name, file)), ...inherited];
+    // Root libraries inspected independently still inherit the App's runpaths.
+    if (file === main) {
+      for (const pending of queue) pending.inherited = search;
+    }
+    for (const { name, weak } of image.dependencies) {
+      if (name.startsWith('/System/Library/') || name.startsWith('/usr/lib/')) continue;
+      let dependency;
+      if (name.startsWith('@rpath/')) {
+        const candidates = search.filter(root => path.isAbsolute(root)).map(root => path.resolve(root, name.slice(7)));
+        dependency = candidates.find(candidate => fs.existsSync(candidate));
+        if (!dependency) {
+          if (weak) continue;
+          throw new Error(`missing ${name} on dyld runpaths required by ${path.relative(app, file)}`);
+        }
+      }
+      else if (name.startsWith('@loader_path/')) dependency = path.resolve(path.dirname(file), name.slice(13));
+      else if (name.startsWith('@executable_path/')) dependency = path.resolve(app, name.slice(17));
+      else throw new Error(`unsupported dependency ${name} from ${file}`);
+      const relative = path.relative(app, dependency);
+      if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error(`dependency escapes App: ${name}`);
+      if (!fs.existsSync(dependency)) {
+        if (weak) continue;
+        throw new Error(`missing ${name} required by ${path.relative(app, file)}`);
+      }
+      dependencies.push({ from: path.relative(app, file), library: name });
+      queue.unshift({ file: dependency, inherited: search });
+    }
+  }
+  return { binaries: [...checked].map(file => path.relative(app, file)), dependencies };
+}
+
+export function validateIpa(ipa) {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'juluo-ipa-'));
+  try {
+    if (process.platform === 'win32') execFileSync('tar.exe', ['-xf', path.resolve(ipa), '-C', temp]);
+    else execFileSync('unzip', ['-q', path.resolve(ipa), '-d', temp]);
+    return validateNativeBundle(path.join(temp, 'Payload/HBuilder.app'));
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const target = process.argv[2];
+    if (!target) throw new Error('usage: node validate-native-bundle.mjs <App.app|file.ipa>');
+    if (target === '--image') {
+      readImage(process.argv[3]);
+      console.log(`iOS arm64 image verified: ${path.basename(process.argv[3])}`);
+    } else {
+    const report = fs.statSync(target).isDirectory() ? validateNativeBundle(target, process.argv[3]) : validateIpa(target);
+    console.log(JSON.stringify(report, null, 2));
+    }
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

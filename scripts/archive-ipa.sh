@@ -88,19 +88,7 @@ if [[ -z "$IPA" ]]; then
   exit 1
 fi
 cp "$IPA" "$OUT_DIR/juluo.ipa"
-APP_ID="${IOS_APP_ID:-__UNI__00E5E0E}"
-if ! unzip -l "$OUT_DIR/juluo.ipa" | grep -q "Pandora/apps/$APP_ID/www/app-config.js"; then
-  echo "IPA is missing app resources for $APP_ID" >&2
-  exit 1
-fi
-if ! unzip -p "$OUT_DIR/juluo.ipa" 'Payload/HBuilder.app/control.xml' | grep -q "appid=\"$APP_ID\""; then
-  echo "IPA control.xml does not point to $APP_ID" >&2
-  exit 1
-fi
-if ! unzip -l "$OUT_DIR/juluo.ipa" | grep -q 'Frameworks/DCUniBase.framework/DCUniBase'; then
-  echo "IPA is missing Frameworks/DCUniBase.framework" >&2
-  exit 1
-fi
+bash "$(dirname "$0")/validate-ipa.sh" "$OUT_DIR/juluo.ipa"
 echo "IPA: $OUT_DIR/juluo.ipa"
 
 

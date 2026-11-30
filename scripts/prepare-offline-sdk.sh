@@ -78,12 +78,27 @@ rm -rf "$EMBED_DIR"
 mkdir -p "$EMBED_DIR"
 for name in DCUniBase DCloudUTSExtAPI DCloudUTSFoundation; do
   src="$PROJECT_DIR/../SDK/Libs/$name.framework"
-  [[ -d "$src" ]] || continue
+  if [[ ! -d "$src" ]]; then
+    src="$PROJECT_DIR/../SDK/Libs/$name.xcframework/ios-arm64/$name.framework"
+  fi
+  if [[ ! -f "$src/$name" ]]; then
+    echo "missing required iOS device framework: $name" >&2
+    exit 1
+  fi
   cp -R "$src" "$EMBED_DIR/$name.framework"
   bin="$EMBED_DIR/$name.framework/$name"
-  if [[ -f "$bin" ]]; then
-    lipo -thin arm64 "$bin" -output "$bin.arm64" 2>/dev/null && mv "$bin.arm64" "$bin" || rm -f "$bin.arm64"
+  archs="$(lipo -archs "$bin")"
+  if [[ " $archs " != *" arm64 "* ]]; then
+    echo "$name has no arm64 device slice: $archs" >&2
+    exit 1
   fi
+  if [[ "$archs" != arm64 ]]; then
+    lipo -thin arm64 "$bin" -output "$bin.arm64"
+    mv "$bin.arm64" "$bin"
+  fi
+  [[ "$(lipo -archs "$bin")" == arm64 ]]
+  node "$(dirname "$0")/validate-native-bundle.mjs" --image "$bin"
+  echo "staged iOS arm64 framework: $name"
 done
 
 if ! command -v pod >/dev/null 2>&1; then
