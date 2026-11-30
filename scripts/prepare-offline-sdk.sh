@@ -19,6 +19,42 @@ WWW="$PROJECT_DIR/Pandora/apps/$APP_ID/www"
 mkdir -p "$WWW"
 rsync -a --delete "$APP_RESOURCES/" "$WWW/"
 
+# The offline SDK ships an empty AppIcon catalog; install the real app icon
+# from the built app's brand assets (no separate binary assets in this repo).
+BRAND="$APP_RESOURCES/static/brand"
+ICON_DIR="$PROJECT_DIR/HBuilder/Images.xcassets/AppIcon.appiconset"
+if [[ -f "$BRAND/juluo-logo-v4-1024.png" ]]; then
+  mkdir -p "$ICON_DIR"
+  cp "$BRAND/juluo-logo-v4-40.png"  "$ICON_DIR/icon-40.png"
+  cp "$BRAND/juluo-logo-v4-60.png"  "$ICON_DIR/icon-60.png"
+  cp "$BRAND/juluo-logo-v4-58.png"  "$ICON_DIR/icon-58.png"
+  cp "$BRAND/juluo-logo-v4-87.png"  "$ICON_DIR/icon-87.png"
+  cp "$BRAND/juluo-logo-v4-80.png"  "$ICON_DIR/icon-80.png"
+  cp "$BRAND/juluo-logo-v4-120.png" "$ICON_DIR/icon-120.png"
+  cp "$BRAND/juluo-logo-v4-180.png" "$ICON_DIR/icon-180.png"
+  cp "$BRAND/juluo-logo-v4-152.png" "$ICON_DIR/icon-152.png"
+  cp "$BRAND/juluo-logo-v4-167.png" "$ICON_DIR/icon-167.png"
+  cp "$BRAND/juluo-logo-v4-1024.png" "$ICON_DIR/icon-1024.png"
+  cat > "$ICON_DIR/Contents.json" <<'JSON'
+{
+  "images" : [
+    { "size" : "20x20", "idiom" : "iphone", "filename" : "icon-40.png", "scale" : "2x" },
+    { "size" : "20x20", "idiom" : "iphone", "filename" : "icon-60.png", "scale" : "3x" },
+    { "size" : "29x29", "idiom" : "iphone", "filename" : "icon-58.png", "scale" : "2x" },
+    { "size" : "29x29", "idiom" : "iphone", "filename" : "icon-87.png", "scale" : "3x" },
+    { "size" : "40x40", "idiom" : "iphone", "filename" : "icon-80.png", "scale" : "2x" },
+    { "size" : "40x40", "idiom" : "iphone", "filename" : "icon-120.png", "scale" : "3x" },
+    { "size" : "60x60", "idiom" : "iphone", "filename" : "icon-120.png", "scale" : "2x" },
+    { "size" : "60x60", "idiom" : "iphone", "filename" : "icon-180.png", "scale" : "3x" },
+    { "size" : "76x76", "idiom" : "ipad", "filename" : "icon-152.png", "scale" : "2x" },
+    { "size" : "83.5x83.5", "idiom" : "ipad", "filename" : "icon-167.png", "scale" : "2x" },
+    { "size" : "1024x1024", "idiom" : "ios-marketing", "filename" : "icon-1024.png", "scale" : "1x" }
+  ],
+  "info" : { "version" : 1, "author" : "xcode" }
+}
+JSON
+fi
+
 CONTROL="$(find "$PROJECT_DIR" -name control.xml -type f | head -1)"
 if [[ -n "$CONTROL" ]]; then
   mkdir -p "$PROJECT_DIR/Pandora/apps/$APP_ID"
