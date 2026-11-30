@@ -16,7 +16,8 @@ if [[ -z "$PROJECT_DIR" ]]; then
   exit 1
 fi
 
-WWW="$PROJECT_DIR/Pandora/apps/$APP_ID/www"
+APP_BUNDLE_DIR="$PROJECT_DIR/HBuilder-Hello"
+WWW="$APP_BUNDLE_DIR/Pandora/apps/$APP_ID/www"
 mkdir -p "$WWW"
 rsync -a --delete "$APP_RESOURCES/" "$WWW/"
 
@@ -56,13 +57,14 @@ if [[ -f "$BRAND/juluo-logo-v4-1024.png" ]]; then
 JSON
 fi
 
-CONTROL="$(find "$PROJECT_DIR" -name control.xml -type f | head -1)"
-if [[ -n "$CONTROL" ]]; then
-  mkdir -p "$PROJECT_DIR/Pandora/apps/$APP_ID"
-  cp "$CONTROL" "$PROJECT_DIR/Pandora/apps/$APP_ID/control.xml"
-  sed -i.bak "s/appid=\"[^\"]*\"/appid=\"$APP_ID\"/" "$PROJECT_DIR/Pandora/apps/$APP_ID/control.xml"
-  rm -f "$PROJECT_DIR/Pandora/apps/$APP_ID/control.xml.bak"
+CONTROL="$APP_BUNDLE_DIR/control.xml"
+if [[ -f "$CONTROL" ]]; then
+  sed -i.bak "s/appid=\"[^\"]*\"/appid=\"$APP_ID\"/; s/appver=\"[^\"]*\"/appver=\"$VERSION\"/" "$CONTROL"
+  rm -f "$CONTROL.bak"
 fi
+
+# The SDK ships a sample app that can mask a missing app-resources copy.
+rm -rf "$APP_BUNDLE_DIR/Pandora/apps/__UNI__33C5XXX"
 
 if [[ -d "$NATIVE_PLUGINS" ]]; then
   mkdir -p "$PROJECT_DIR/nativeplugins"
