@@ -22,7 +22,7 @@ test('release packaging exercises compiled tab visibility and respects server sh
     fs.writeFileSync(path.join(dir, 'release-features.json'), JSON.stringify({
       serviceSha256: createHash('sha256').update(fs.readFileSync(path.join(dir, 'app-service.js'))).digest('hex'),
       prototypes: { nearby: prototype, im: false },
-      mockSources: { nearby: mockRenderedLength, im: 0 },
+      mockSources: { nearby: mockRenderedLength, im: 0, entry: 0 },
     }));
     return spawnSync(process.execPath, [cli, dir], { encoding: 'utf8' });
   };

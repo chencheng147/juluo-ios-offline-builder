@@ -12,7 +12,7 @@ const source = fs.readFileSync(path.join(resources, 'app-service.js'), 'utf8');
 const proof = JSON.parse(fs.readFileSync(path.join(resources, 'release-features.json'), 'utf8'));
 assert.equal(proof.serviceSha256, createHash('sha256').update(source).digest('hex'), 'release proof does not match app-service.js');
 assert.deepEqual(proof.prototypes, { nearby: false, im: false }, 'prototype mode must be disabled');
-assert.deepEqual(proof.mockSources, { nearby: 0, im: 0 }, 'Mock source code must not be rendered in the release');
+assert.deepEqual(proof.mockSources, { nearby: 0, im: 0, entry: 0 }, 'Mock source code must not be rendered in the release');
 const component = source.indexOf('__name:"AppBottomNav"');
 assert.ok(component >= 0, 'compiled bottom navigation is missing');
 const setup = source.slice(component, component + 5000);
