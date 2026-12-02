@@ -20,6 +20,21 @@ if [[ -z "$APP" ]]; then
   exit 1
 fi
 
+# Resource resigning only targets iPhone arm64. Some downloaded base IPAs carry
+# universal framework binaries; normalize those embedded frameworks before the
+# strict runtime UUID/architecture gate. A binary without arm64 is rejected by
+# the gate below rather than silently substituted.
+while IFS= read -r -d '' framework; do
+  name="${framework##*/}"
+  binary="$framework/${name%.framework}"
+  [[ -f "$binary" ]] || continue
+  archs="$(lipo -archs "$binary" 2>/dev/null || true)"
+  if [[ "$archs" == *arm64* && "$archs" != "arm64" ]]; then
+    lipo -thin arm64 "$binary" -output "$binary.arm64"
+    mv "$binary.arm64" "$binary"
+  fi
+done < <(find "$APP/Frameworks" -maxdepth 2 -type d -name '*.framework' -print0 2>/dev/null)
+
 # Check the actual base runtime against the new resources before replacement.
 node "$(dirname "$0")/validate-compiler-runtime.mjs" --app "$APP" --resources "$RESOURCES"
 
