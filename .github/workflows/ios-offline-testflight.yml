@@ -39,15 +39,34 @@ jobs:
           SOURCE_REPO_URL: ${{ secrets.SOURCE_REPO_URL }}
           SOURCE_REPO_SSH_KEY: ${{ secrets.SOURCE_REPO_SSH_KEY }}
           SOURCE_REF: ${{ inputs.source_ref }}
+          SOURCE_BUNDLE: ${{ secrets.MAP_RELEASE_SOURCE_BUNDLE }}
         run: |
           set -euo pipefail
-          test -n "$SOURCE_REPO_URL" && test -n "$SOURCE_REPO_SSH_KEY"
+          test "$SOURCE_REF" = "release-20261202-map-unavailable-a416eed"
+          test -n "$SOURCE_REPO_URL" && test -n "$SOURCE_REPO_SSH_KEY" && test -n "$SOURCE_BUNDLE"
+          umask 077
+          bundle="$RUNNER_TEMP/map-release.bundle"
+          trap 'rm -f "$bundle" ~/.ssh/source_repo_key' EXIT
           mkdir -p ~/.ssh
           printf '%s\n' "$SOURCE_REPO_SSH_KEY" > ~/.ssh/source_repo_key
-          chmod 600 ~/.ssh/source_repo_key
           ssh-keyscan -H gitee.com >> ~/.ssh/known_hosts
-          export GIT_SSH_COMMAND="ssh -i ~/.ssh/source_repo_key -o IdentitiesOnly=yes"
-          git clone --depth 1 --branch "$SOURCE_REF" "$SOURCE_REPO_URL" src
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/source_repo_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git clone --no-checkout "$SOURCE_REPO_URL" src
+          printf '%s' "$SOURCE_BUNDLE" | base64 --decode > "$bundle"
+          echo 'e74ffda5647605cf35f8d1d2b74681ef9fac03a185c7ba66ff8ef106cae49979  '"$bundle" | shasum -a 256 -c -
+          git -C src bundle verify "$bundle"
+          git -C src fetch "$bundle" HEAD:refs/remotes/map-release/source
+          expected='a416eed2c3e93d6380bf96fefbefe9eefd8f4965'
+          test "$(git -C src rev-parse refs/remotes/map-release/source)" = "$expected"
+          git -C src merge-base --is-ancestor refs/remotes/origin/main "$expected"
+          git -C src merge-base --is-ancestor refs/remotes/origin/ios/main "$expected"
+          if git -C src show-ref --verify --quiet "refs/tags/$SOURCE_REF"; then
+            test "$(git -C src rev-parse "refs/tags/$SOURCE_REF")" = "$expected"
+          else
+            git -C src tag "$SOURCE_REF" "$expected"
+          fi
+          git -C src push --atomic origin "$expected:refs/heads/main" "$expected:refs/heads/ios/main" "refs/tags/$SOURCE_REF"
+          git -C src checkout --detach "$expected"
           git -C src rev-parse HEAD
 
       - name: Setup pnpm
