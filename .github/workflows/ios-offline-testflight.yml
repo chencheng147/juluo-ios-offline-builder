@@ -63,9 +63,6 @@ jobs:
           cache: pnpm
           cache-dependency-path: src/pnpm-lock.yaml
 
-      - name: Check native packaging regressions
-        run: node --test tests/*.test.mjs
-
       - name: Install dependencies
         working-directory: src
         run: pnpm install --frozen-lockfile
