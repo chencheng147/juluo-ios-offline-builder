@@ -37,3 +37,5 @@ node infra/android-offline/scripts/preflight.mjs --inputs C:/Users/Administrator
 私有目录预期 `android-appkey.secret`、`android-sdk-5.34.zip`、`signing.private.json`、`quanquan-release.keystore`、`quanquan-release.cer`。输入缺失或不符时退出2，仅报告错误码。尚未登记可信SDK摘要，脚本保持 `ready:false`；不能通过任意名为5.34的压缩包放行。此检查不阻止已验原生壳的资源重签。
 
 注册值见 [签名基准](../../docs/mobile/native-signing.md)，本轮证据见 [验证](../../.scratch/android-offline-ci/validation.md)。
+
+2026-12-05首个独立云构建已成功：run47472686269，0.1.0(101) APK，固定源码/构建仓及真实包SHA256记录于 [本轮证据](../../.scratch/android-offline-ci/ci-apk-verification.json)。下载后验原签名、身份/版本、编译器、正式开关与791原生条目一致。原生壳仍为基础100，真机未验；完整Gradle链路继续待Android SDK/AppKey。

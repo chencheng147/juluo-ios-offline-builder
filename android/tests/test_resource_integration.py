@@ -30,3 +30,17 @@ class ResourceIntegrationTests(ResourceApkTests):
    for entry in original.infolist():target.writestr(entry,b'invalid dex' if entry.filename=='classes.dex' else original.read(entry.filename))
   result=subprocess.run(['python',str(SCRIPT),'verify',*common[:-1],str(altered)],capture_output=True,text=True)
   self.assertEqual(result.returncode,2);self.assertIn('NATIVE_CONTENT_CHANGED',result.stderr)
+ def test_changed_base_is_rejected(self):
+  import tempfile,subprocess,pathlib
+  from test_resource_apk import SCRIPT
+  folder=tempfile.TemporaryDirectory();self.addCleanup(folder.cleanup);root=pathlib.Path(folder.name)
+  base=root/'base.apk';shutil.copyfile(self.base,base)
+  with base.open('ab') as target:target.write(b'tamper')
+  result=subprocess.run(['python',str(SCRIPT),'stage','--base',str(base),'--source',self.source,'--resources',self.resources,'--build','101','--output',str(root/'out.apk')],capture_output=True,text=True)
+  self.assertEqual(result.returncode,2);self.assertIn('BASE_APK_INVALID',result.stderr)
+ def test_stale_build_number_is_rejected(self):
+  import tempfile,subprocess,pathlib
+  from test_resource_apk import SCRIPT
+  folder=tempfile.TemporaryDirectory();self.addCleanup(folder.cleanup);root=pathlib.Path(folder.name)
+  result=subprocess.run(['python',str(SCRIPT),'stage','--base',self.base,'--source',self.source,'--resources',self.resources,'--build','100','--output',str(root/'out.apk')],capture_output=True,text=True)
+  self.assertEqual(result.returncode,2);self.assertIn('BUILD_NUMBER_MUST_INCREASE',result.stderr)
