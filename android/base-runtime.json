@@ -1,0 +1,240 @@
+{
+  "baseApkSha256": "d85b814f3009f53856b3209a7612c3e85617c71e21293bdd9cc6f8d48c948e40",
+  "sourceCommit": "ee216bbdc95a4d15b228d2e35b44a58f5208a2db",
+  "certificateSha256": "9d1a9c568c453a445054f123128937a699b8e0eb09588d7db94c661f36888882",
+  "packageName": "com.quanquan.app",
+  "appId": "__UNI__00E5E0E",
+  "runtimeVersion": "5.34",
+  "baseVersionCode": 100,
+  "versionName": "0.1.0",
+  "sourceManifest": {
+    "name": "聚落",
+    "appid": "__UNI__00E5E0E",
+    "description": "聚落用户端：登录 → 首页对话 → 采集卡 → 确认卡 → 运行详情 → 消息中心",
+    "versionName": "0.1.0",
+    "transformPx": false,
+    "mp-weixin": {
+      "appid": "",
+      "setting": {
+        "urlCheck": false,
+        "es6": true,
+        "minified": true
+      },
+      "usingComponents": true,
+      "permission": {
+        "scope.userLocation": {
+          "desc": "用于根据你选择的位置寻找附近的活动和参与者。"
+        }
+      },
+      "requiredPrivateInfos": [
+        "getLocation"
+      ]
+    },
+    "app-plus": {
+      "usingComponents": true,
+      "nvueStyleCompiler": "uni-app",
+      "compilerVersion": 3,
+      "splashscreen": {
+        "alwaysShowBeforeRender": true,
+        "waiting": true,
+        "autoclose": true,
+        "delay": 0
+      },
+      "modules": {
+        "Geolocation": {},
+        "OAuth": {}
+      },
+      "distribute": {
+        "android": {
+          "permissions": [
+            "<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\"/>",
+            "<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\"/>"
+          ]
+        },
+        "ios": {
+          "privacyDescription": {
+            "NSLocationWhenInUseUsageDescription": "用于根据你选择的位置寻找附近的活动和参与者。"
+          }
+        },
+        "sdkConfigs": {
+          "oauth": {
+            "apple": {}
+          }
+        },
+        "icons": {
+          "android": {
+            "mdpi": "static/brand/juluo-logo-v4-48.png",
+            "hdpi": "static/brand/juluo-logo-v4-72.png",
+            "xhdpi": "static/brand/juluo-logo-v4-96.png",
+            "xxhdpi": "static/brand/juluo-logo-v4-144.png",
+            "xxxhdpi": "static/brand/juluo-logo-v4-192.png"
+          },
+          "ios": {
+            "appstore": "static/brand/juluo-logo-v4-1024.png",
+            "iphone": {
+              "app@2x": "static/brand/juluo-logo-v4-120.png",
+              "app@3x": "static/brand/juluo-logo-v4-180.png",
+              "spotlight@2x": "static/brand/juluo-logo-v4-80.png",
+              "spotlight@3x": "static/brand/juluo-logo-v4-120.png",
+              "settings@2x": "static/brand/juluo-logo-v4-58.png",
+              "settings@3x": "static/brand/juluo-logo-v4-87.png",
+              "notification@2x": "static/brand/juluo-logo-v4-40.png",
+              "notification@3x": "static/brand/juluo-logo-v4-60.png"
+            },
+            "ipad": {
+              "app": "static/brand/juluo-logo-v4-76.png",
+              "app@2x": "static/brand/juluo-logo-v4-152.png",
+              "proapp@2x": "static/brand/juluo-logo-v4-167.png",
+              "spotlight": "static/brand/juluo-logo-v4-40.png",
+              "spotlight@2x": "static/brand/juluo-logo-v4-80.png",
+              "settings": "static/brand/juluo-logo-v4-29.png",
+              "settings@2x": "static/brand/juluo-logo-v4-58.png",
+              "notification": "static/brand/juluo-logo-v4-20.png",
+              "notification@2x": "static/brand/juluo-logo-v4-40.png"
+            }
+          }
+        }
+      },
+      "nativePlugins": {
+        "Quanquan-Alipay": {
+          "__plugin_info__": {
+            "name": "聚落支付宝原生授权",
+            "description": "支付宝官方极简授权SDK，不含支付能力",
+            "platforms": "Android,iOS",
+            "isCloud": false
+          }
+        }
+      }
+    },
+    "h5": {
+      "title": "聚落",
+      "router": {
+        "mode": "hash",
+        "base": "./"
+      }
+    },
+    "vueVersion": "3"
+  },
+  "nativeFiles": {
+    "apps/mobile/nativeplugins/Quanquan-Alipay/PRIVACY-NOTES.md": {
+      "sha256": "0550909dee1df1b3880d32fe85c1a52f45d3f701e8e143e4a6fb8d1f085330ea",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/README.md": {
+      "sha256": "87d35c34eca7c0121fbe05d29eda12dc7e43d5a5d99599fe7e083de3aacc7912",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/android/afservicesdk-1.0.0.241107165731.aar": {
+      "sha256": "9730a187752a920a3412eb0c0a559e06d1e3703d08d27a58256bc137c6a6fc62",
+      "text": false
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/android/build.gradle": {
+      "sha256": "fc739e08bfe296b5297dd6874cc072afefa2341c4432adfe94aec49a573d10a5",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/android/consumer-rules.pro": {
+      "sha256": "e1eea7cc68219acfd217ac4f03d53be44e1a17dfafa5069ffd183fcb5c40b9e6",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/android/libs/afservicesdk-1.0.0.241107165731.aar": {
+      "sha256": "9730a187752a920a3412eb0c0a559e06d1e3703d08d27a58256bc137c6a6fc62",
+      "text": false
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/android/settings.gradle": {
+      "sha256": "4c3a125d79d55040c659130582607eb7458c023f12917567fce539b700fc9576",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/android/src/main/AndroidManifest.xml": {
+      "sha256": "8b6fec175e0d693f0952501e348035b8d628abd6336141b0e43d160eeeb59c26",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/android/src/main/java/com/quanquan/alipay/QuanquanAlipayModule.java": {
+      "sha256": "8d22cbc9e3b9d4fa0d01d6f4266a6f9c685641f1d47752abdb64a072851c175c",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/ios/AFServiceSDK.framework/AFServiceSDK": {
+      "sha256": "4fc448891bf3d046f9d9cf3054b819418741c93f3219c3364220394f4c4dcf6c",
+      "text": false
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/ios/AFServiceSDK.framework/Headers/AFAuthServiceResponse.h": {
+      "sha256": "d914fbc8a42d45a6f3ed05c9521b4e79297ca42efbfffaefff463023030f7af2",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/ios/AFServiceSDK.framework/Headers/AFServiceCenter.h": {
+      "sha256": "125341b1f9bce1db7d53b4995c9dfb9f1f2aaa24cb78bdf5ec0b58cec157f9c7",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/ios/AFServiceSDK.framework/Headers/AFServiceSDK.h": {
+      "sha256": "f826faba930bc7a247e11aa2b46cee3ffd1ef414384c5476fedeefab16705b17",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/ios/AFServiceSDK.framework/Modules/module.modulemap": {
+      "sha256": "6ef0ffd04f7d6601c7ca425fa61777ad21f38b275eda9df8ab0a75110cb5713f",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/ios/QQAlipayAppHook.m": {
+      "sha256": "4d8b3f65cbc01fd0d8fd59dbfd211db4e4d4dfb794e11834ab4e63c497baf56f",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/ios/QQAlipayModule.h": {
+      "sha256": "c19afe991e02055cf9bfcf2a877a49d29fc35e5f4600dbc826a31cac3103f752",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/ios/QQAlipayModule.m": {
+      "sha256": "2f9dca12a7d390f13ad08006754cab3a819b22d89256ba294d57a754d18b0bfa",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/ios/libQuanquanAlipay.a": {
+      "sha256": "4685011964b5452f4b8516dad89c6891fcd60897312cf16b2801d2aa0ce84c2b",
+      "text": false
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/package.json": {
+      "sha256": "ee22ece8fc45048f377b23bf8b49afb4c4fa5b562db9db05cc8869a06144d87c",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Alipay/vendor-source.json": {
+      "sha256": "8bbbb454e81bb085c4749e37b1417a1b6899563dba5bc633c71d2bb623c5da6b",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Maps/android/build.gradle": {
+      "sha256": "519c80a3447b970f2b5dc7822b9775729fb6300c39fb67055690f37c7de2fbdb",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Maps/android/consumer-rules.pro": {
+      "sha256": "8f886064ac4a199926999d25d3e98060426f63434211cb05d448cc5c9f7184ca",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Maps/android/src/main/AndroidManifest.xml": {
+      "sha256": "1d5dbd0c3fd456ae1454b304038f5794d2cc7c8d39ba01c2cdfd14672973ba19",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Maps/android/src/main/java/com/quanquan/maps/MapPickerActivity.kt": {
+      "sha256": "46511f6138bb40b3c3c47baa5a083fea78ef4e2b595386501662d0dcaf939072",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Maps/android/src/main/java/com/quanquan/maps/QuanquanMapsModule.kt": {
+      "sha256": "96868820227fa250a9ee1a0825f57c72ca823d833c655a000f9c78bfefc6d2ce",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Maps/ios/QQMapPickerController.h": {
+      "sha256": "a7a8dfa92fb9e9a6c5b00c8ccffb7a796e1f184da470c9b3b9ef0481f4098f16",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Maps/ios/QQMapPickerController.m": {
+      "sha256": "1b173d0668292124ce500d46007dbdecbc787fb4a8a9a91dab2fd585ff3683ce",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Maps/ios/QQMapsModule.h": {
+      "sha256": "a0bc18766e261ce5b34c9522d2fe400846c99c95d3149fe8528792a6dd2e65c1",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Maps/ios/QQMapsModule.m": {
+      "sha256": "b4b23ac71769d3059da9b2564ee1bb72199932a12516e6c763cdf0758416f064",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Quanquan-Maps/package.json": {
+      "sha256": "bf9678188ee89fa3348535efdedb44f2e989304bd081f86410ec750315680a71",
+      "text": true
+    }
+  }
+}

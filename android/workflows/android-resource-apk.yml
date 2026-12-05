@@ -1,0 +1,125 @@
+name: Android resource APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact 40-character juluo source commit
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: juluo-android-resource-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check protected inputs
+        env:
+          SOURCE_REPO_URL: ${{ secrets.SOURCE_REPO_URL }}
+          SOURCE_REPO_SSH_KEY: ${{ secrets.SOURCE_REPO_SSH_KEY }}
+          ANDROID_SIGNING_JSON: ${{ secrets.ANDROID_SIGNING_JSON }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_BASE_APK_KEY: ${{ secrets.ANDROID_BASE_APK_KEY }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test -n "$SOURCE_REPO_URL" && test -n "$SOURCE_REPO_SSH_KEY"
+          test -n "$ANDROID_SIGNING_JSON" && test -n "$ANDROID_KEYSTORE_BASE64" && test -n "$ANDROID_BASE_APK_KEY"
+          mkdir -p .secrets ~/.ssh
+          printf '%s\n' "$SOURCE_REPO_SSH_KEY" > .secrets/source_repo_key
+          ssh-keyscan -H gitee.com >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $PWD/.secrets/source_repo_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git init -q src
+          git -C src remote add origin "$SOURCE_REPO_URL"
+          git -C src fetch --depth 1 origin "$SOURCE_SHA"
+          git -C src checkout -q --detach FETCH_HEAD
+          test "$(git -C src rev-parse HEAD)" = "$SOURCE_SHA"
+          printf '%s' "$ANDROID_SIGNING_JSON" > .secrets/signing.private.json
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > .secrets/quanquan-release.keystore
+          node android/scripts/decrypt-base.mjs .android-base/base-100.apk.enc .secrets/base.apk
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.1
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: src/pnpm-lock.yaml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Check Android build regressions
+        run: |
+          node --test src/infra/android-offline/tests/*.test.mjs
+          python -m unittest discover -s src/infra/android-offline/tests -p 'test_*.py'
+          node src/infra/ios-offline/scripts/validate-compiler-runtime.mjs --package src/apps/mobile/package.json
+          diff -qr --exclude=__pycache__ android src/infra/android-offline
+
+      - name: Compile fixed App source
+        working-directory: src
+        env:
+          VITE_API_BASE_URL: https://api.code-console.cn
+          VITE_NEARBY_TAB: '1'
+          VITE_NEARBY_PROTOTYPE: '0'
+          VITE_IM_PROTOTYPE: '0'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @juluo/mobile build:app
+          test -f apps/mobile/dist/build/app/app-service.js
+          node infra/ios-offline/scripts/validate-compiler-runtime.mjs --resources apps/mobile/dist/build/app
+          node infra/ios-offline/scripts/validate-release-features.mjs apps/mobile/dist/build/app
+
+      - name: Fetch verified Android tools
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o build-tools.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          echo '2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc  build-tools.zip' | sha1sum -c -
+          unzip -q build-tools.zip -d build-tools
+          chmod +x build-tools/android-15/{aapt2,zipalign}
+
+      - name: Test actual APK and sign
+        env:
+          ANDROID_BASE_APK: ${{ github.workspace }}/.secrets/base.apk
+          ANDROID_APP_RESOURCES: ${{ github.workspace }}/src/apps/mobile/dist/build/app
+          ANDROID_SOURCE_ROOT: ${{ github.workspace }}/src
+          ANDROID_BUILD_TOOLS: ${{ github.workspace }}/build-tools/android-15
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s src/infra/android-offline/tests -p 'test_*.py'
+          BUILD_NUMBER=$((100 + RUN_NUMBER))
+          python src/infra/android-offline/scripts/resign-apk.py \
+            --base .secrets/base.apk --source src --resources src/apps/mobile/dist/build/app \
+            --inputs .secrets --build "$BUILD_NUMBER" --output out/juluo.apk
+          python -c 'import json,os,pathlib,subprocess; p=pathlib.Path("out/juluo.verification.json"); d=json.loads(p.read_text()); d.update(sourceSha=subprocess.check_output(["git","-C","src","rev-parse","HEAD"],text=True).strip(),builderSha=os.environ["GITHUB_SHA"],runId=os.environ["GITHUB_RUN_ID"]); p.write_text(json.dumps(d,indent=2)+"\n")'
+
+      - name: Upload verified APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: juluo-android-apk-${{ github.run_number }}
+          path: |
+            out/juluo.apk
+            out/juluo.verification.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          python -c 'import pathlib,shutil; p=pathlib.Path(".secrets").resolve(); assert p.parent==pathlib.Path.cwd().resolve(); shutil.rmtree(p,ignore_errors=True)'
