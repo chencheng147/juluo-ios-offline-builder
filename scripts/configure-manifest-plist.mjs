@@ -3,6 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import process from 'node:process';
+import console from 'node:console';
 
 function privacyDeclarations(manifest) {
   const app = manifest['app-plus'];
@@ -19,11 +21,20 @@ function privacyDeclarations(manifest) {
 }
 
 export function mergeManifestPlist(host, manifest) {
-  return mergeDisplayNames({ ...host, ...privacyDeclarations(manifest) }, manifest);
+  const retained = Object.fromEntries(Object.entries(host).filter(([key]) => !isPrivacyDeclaration(key)));
+  return mergeDisplayNames({ ...retained, ...privacyDeclarations(manifest) }, manifest);
+}
+
+function isPrivacyDeclaration(key) {
+  return /^NS.*UsageDescription(?:Dictionary| - \d+)?$/.test(key);
 }
 
 export function validateManifestPlist(host, manifest) {
-  for (const [key, value] of Object.entries(privacyDeclarations(manifest))) {
+  const privacy = privacyDeclarations(manifest);
+  for (const key of Object.keys(host)) {
+    if (isPrivacyDeclaration(key) && !Object.hasOwn(privacy, key)) throw new Error(`undeclared native privacy description: ${key}`);
+  }
+  for (const [key, value] of Object.entries(privacy)) {
     if (host[key] !== value) throw new Error('native privacy description differs from application manifest');
   }
   validateDisplayNames(host, manifest);
@@ -61,14 +72,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (mode === '--validate-json') {
     validateManifestPlist(JSON.parse(fs.readFileSync(plistPath, 'utf8')), manifest);
   } else if (mode === '--validate-localizations') {
-    for (const file of localizedPlists(plistPath)) validateDisplayNames(readPlist(file), manifest);
+    for (const file of localizedPlists(plistPath)) validateManifestPlist(readPlist(file), manifest);
   } else {
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'juluo-manifest-plist-'));
     try {
       const json = path.join(temp, 'Info.json');
       for (const file of [plistPath, ...localizedPlists(path.dirname(plistPath))]) {
         const host = readPlist(file);
-        const merged = file === plistPath ? mergeManifestPlist(host, manifest) : mergeDisplayNames(host, manifest);
+        const merged = mergeManifestPlist(host, manifest);
         fs.writeFileSync(json, JSON.stringify(merged));
         execFileSync('plutil', ['-convert', 'xml1', '-o', file, json]);
       }

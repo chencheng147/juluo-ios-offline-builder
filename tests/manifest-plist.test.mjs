@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mergeManifestPlist, validateManifestPlist, mergeDisplayNames, validateDisplayNames } from '../scripts/configure-manifest-plist.mjs';
+const { structuredClone } = globalThis;
+
+test('IP-01/02: SDK宿主未声明的权限用途必须移除，实际包遗留项必须拒绝', () => {
+  const manifest = { name: '聚落', 'app-plus': { modules: { Gallery: {} }, distribute: { ios: { privacyDescription: { NSPhotoLibraryUsageDescription: '选择图片' } } } } };
+  const inherited = { CFBundleIdentifier: 'com.juluo.app', NSCameraUsageDescription: 'camera', NSMicrophoneUsageDescription: 'mic',
+    NSContactsUsageDescription: 'contacts', NSUserTrackingUsageDescription: 'tracking', NSPhotoLibraryAddUsageDescription: 'save',
+    NSLocationTemporaryUsageDescriptionDictionary: { PurposeKey: 'precise' }, 'NSLocationWhenInUseUsageDescription - 2': 'legacy' };
+  const merged = mergeManifestPlist(inherited, manifest);
+  assert.deepEqual(Object.keys(merged).filter(key => key.startsWith('NS')), ['NSPhotoLibraryUsageDescription']);
+  assert.equal(merged.CFBundleIdentifier, 'com.juluo.app');
+  for (const key of Object.keys(inherited).filter(key => key.startsWith('NS'))) {
+    assert.throws(() => validateManifestPlist({ ...merged, [key]: inherited[key] }, manifest), /undeclared native privacy/);
+  }
+  validateManifestPlist(merged, manifest);
+});
 
 test('album privacy is required for Gallery while camera access remains unsupported',()=>{
   const manifest={name:'聚落','app-plus':{modules:{Gallery:{}},distribute:{ios:{privacyDescription:{NSPhotoLibraryUsageDescription:'选择图片用于活动介绍或群聊发送。'}}}}};
