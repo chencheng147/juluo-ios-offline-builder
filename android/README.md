@@ -21,7 +21,7 @@ $env:ANDROID_APP_RESOURCES='/absolute/path/app-resources'
 $env:ANDROID_SOURCE_ROOT=(Get-Location).Path
 python -m unittest discover -s infra/android-offline/tests -p 'test_*.py'
 $env:ANDROID_BUILD_TOOLS='/absolute/path/build-tools/35.0.0'
-python infra/android-offline/scripts/resign-apk.py --base $env:ANDROID_BASE_APK --source . --resources $env:ANDROID_APP_RESOURCES --inputs C:/Users/Administrator/Desktop/ziliao/mobile-signing --build 101 --output /absolute/path/juluo.apk
+python infra/android-offline/scripts/resign-apk.py --base $env:ANDROID_BASE_APK --source . --resources $env:ANDROID_APP_RESOURCES --inputs C:/Users/Administrator/Desktop/ziliao/mobile-signing --build 106 --output /absolute/path/juluo.apk
 ```
 
 Python仅用标准库；Java17和官方Android build-tools35提供apksigner/aapt2/zipalign。build-tools Linux压缩包SHA1核对官方仓库XML。输出旁的 `*.verification.json` 记录实际包摘要、资源摘要、基础包、签名、运行时、版本与未验设备边界；CI追加sourceSha/builderSha/runId。
@@ -38,4 +38,6 @@ node infra/android-offline/scripts/preflight.mjs --inputs C:/Users/Administrator
 
 注册值见 [签名基准](../../docs/mobile/native-signing.md)，本轮证据见 [验证](../../.scratch/android-offline-ci/validation.md)。
 
-2026-12-05首个独立云构建已成功：run47472686269，0.1.0(101) APK，固定源码/构建仓及真实包SHA256记录于 [本轮证据](../../.scratch/android-offline-ci/ci-apk-verification.json)。下载后验原签名、身份/版本、编译器、正式开关与791原生条目一致。原生壳仍为基础100，真机未验；完整Gradle链路继续待Android SDK/AppKey。
+2026-12-05首个独立云构建已成功：run47472686269，0.1.0(101) APK，固定源码/构建仓及真实包SHA256记录于 [本轮证据](../../.scratch/android-offline-ci/ci-apk-verification.json)。下载后验原签名、身份/版本、编译器、正式开关与791原生条目一致。该历史包原生壳为基础100，真机未验；2026-12-07现行基线已更新到102，见上方入口。完整Gradle链路继续待Android SDK/AppKey。
+
+2026-12-07安全存储最终资源CI已成功：run47768719731，原证书APK105，真实新102原生壳和b36fb729源码。下载再核v1/v2/v3、zipalign16KB、SecureSession模块及791原生项保持、正式资源/Mock排除通过；[最终证据](../../.scratch/app-session-secure-storage/android-release.json)。新增原生变化仍使用完整云构建，独立资源链路保持拒绝原生契约变化。
