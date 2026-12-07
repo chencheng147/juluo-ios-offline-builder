@@ -1,11 +1,11 @@
 {
-  "baseApkSha256": "d85b814f3009f53856b3209a7612c3e85617c71e21293bdd9cc6f8d48c948e40",
-  "sourceCommit": "ee216bbdc95a4d15b228d2e35b44a58f5208a2db",
+  "baseApkSha256": "951c66b12ab06c047832286149a71dcec470c6d33c89fbaae9bd063467ae9b41",
+  "sourceCommit": "cef759c93afd6f054c3935dec8b079ae6328fbaf",
   "certificateSha256": "9d1a9c568c453a445054f123128937a699b8e0eb09588d7db94c661f36888882",
   "packageName": "com.quanquan.app",
   "appId": "__UNI__00E5E0E",
   "runtimeVersion": "5.34",
-  "baseVersionCode": 100,
+  "baseVersionCode": 102,
   "versionName": "0.1.0",
   "sourceManifest": {
     "name": "聚落",
@@ -96,6 +96,14 @@
         }
       },
       "nativePlugins": {
+        "Juluo-SecureSession": {
+          "__plugin_info__": {
+            "name": "聚落安全会话",
+            "description": "设备系统安全存储会话",
+            "platforms": "Android,iOS",
+            "isCloud": false
+          }
+        },
         "Quanquan-Alipay": {
           "__plugin_info__": {
             "name": "聚落支付宝原生授权",
@@ -116,6 +124,38 @@
     "vueVersion": "3"
   },
   "nativeFiles": {
+    "apps/mobile/nativeplugins/Juluo-SecureSession/android/build-plugin.sh": {
+      "sha256": "73c1d717fc3bef142bd3f853ae5f65db7def689a734ece4af6bb499ca832055b",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Juluo-SecureSession/android/consumer-rules.pro": {
+      "sha256": "62d659a442c78fce0ee2f402ed7dbd0975378361057ef65e3d4bda89e74c0b4d",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Juluo-SecureSession/android/juluo-secure-session-release.aar": {
+      "sha256": "e82ff2a2590d10fbb0890552b7ffab8e9b9b110afd8f16d2cd43372e6f90f261",
+      "text": false
+    },
+    "apps/mobile/nativeplugins/Juluo-SecureSession/android/src/main/AndroidManifest.xml": {
+      "sha256": "5f7c2086d022f5c95992a2e3db6838d69452c5c6c42d586b95fafb67aad03d52",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Juluo-SecureSession/android/src/main/java/com/juluo/session/SecureSessionModule.java": {
+      "sha256": "b8ed773bd73d304487d7022f38840195f3074793cb0586ee5fcafdb2264fe321",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Juluo-SecureSession/ios/JLSecureSessionModule.h": {
+      "sha256": "f8eeae2f1b69d6227b0877ea87682a3ed1745a1d14a7c7c2f1236084e129ebbf",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Juluo-SecureSession/ios/JLSecureSessionModule.m": {
+      "sha256": "6c13a758890c98862a845bfacacb39a4f8c50e1e5019961ea7de7bb365af236d",
+      "text": true
+    },
+    "apps/mobile/nativeplugins/Juluo-SecureSession/package.json": {
+      "sha256": "2cd94606fce3ffec9edf53924d3ea15180dd66649ac61913aef195db97b1a18d",
+      "text": true
+    },
     "apps/mobile/nativeplugins/Quanquan-Alipay/PRIVACY-NOTES.md": {
       "sha256": "0550909dee1df1b3880d32fe85c1a52f45d3f701e8e143e4a6fb8d1f085330ea",
       "text": true
@@ -236,5 +276,6 @@
       "sha256": "bf9678188ee89fa3348535efdedb44f2e989304bd081f86410ec750315680a71",
       "text": true
     }
-  }
+  },
+  "nativeBuildEvidence": ".scratch/app-session-secure-storage/android-native-102.json"
 }

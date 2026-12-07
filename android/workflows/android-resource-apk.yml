@@ -46,11 +46,12 @@ jobs:
           test "$(git -C src rev-parse HEAD)" = "$SOURCE_SHA"
           printf '%s' "$ANDROID_SIGNING_JSON" > .secrets/signing.private.json
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > .secrets/quanquan-release.keystore
-          node android/scripts/decrypt-base.mjs .android-base/base-100.apk.enc .secrets/base.apk
+          BASE_VERSION=$(node -p 'require("./android/base-runtime.json").baseVersionCode')
+          node android/scripts/decrypt-base.mjs ".android-base/base-${BASE_VERSION}.apk.enc" .secrets/base.apk
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 10.15.1
+          version: 11.8.0
           run_install: false
 
       - uses: actions/setup-node@v4
@@ -103,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m unittest discover -s src/infra/android-offline/tests -p 'test_*.py'
-          BUILD_NUMBER=$((100 + RUN_NUMBER))
+          BUILD_NUMBER=$(node android/scripts/next-build-number.mjs android/base-runtime.json "$RUN_NUMBER")
           python src/infra/android-offline/scripts/resign-apk.py \
             --base .secrets/base.apk --source src --resources src/apps/mobile/dist/build/app \
             --inputs .secrets --build "$BUILD_NUMBER" --output out/juluo.apk

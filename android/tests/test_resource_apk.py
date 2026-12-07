@@ -1,3 +1,4 @@
+import sys
 import pathlib,subprocess,tempfile,unittest
 SCRIPT=pathlib.Path(__file__).resolve().parents[1]/'scripts'/'resource-apk.py'
 class ResourceApkTests(unittest.TestCase):
@@ -5,7 +6,7 @@ class ResourceApkTests(unittest.TestCase):
   folder=tempfile.TemporaryDirectory()
   self.addCleanup(folder.cleanup)
   d=folder.name
-  result=subprocess.run(['python',str(SCRIPT),'stage','--base',d+'/missing.apk','--source',d,'--resources',d,'--build','101','--output',d+'/out.apk'],capture_output=True,text=True)
+  result=subprocess.run([sys.executable,str(SCRIPT),'stage','--base',d+'/missing.apk','--source',d,'--resources',d,'--build','101','--output',d+'/out.apk'],capture_output=True,text=True)
   self.assertEqual(result.returncode,2)
   self.assertIn('BASE_APK_INVALID',result.stderr)
   self.assertFalse(pathlib.Path(d+'/out.apk').exists())
