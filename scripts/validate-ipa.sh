@@ -58,6 +58,9 @@ plutil -convert json -o "$WORK/signed-entitlements.json" "$WORK/signed-entitleme
 bash "$(dirname "$0")/read-profile-entitlements.sh" "$WORK/profile.plist" "$WORK/profile-entitlements.json"
 plutil -convert json -o "$WORK/features.json" "$APP/PandoraApi.bundle/feature.plist"
 xcrun otool -ov "$APP/$EXECUTABLE" > "$WORK/objc-metadata.txt"
+xcrun nm -u "$APP/$EXECUTABLE" > "$WORK/undefined-symbols.txt"
+node "$(dirname "$0")/validate-secure-session.mjs" \
+  "$WORK/objc-metadata.txt" "$WORK/Info.json" "$WORK/undefined-symbols.txt" "$APP/Pandora/apps/$APP_ID/www/app-service.js"
 node "$(dirname "$0")/validate-apple-runtime.mjs" \
   "$WORK/objc-metadata.txt" "$WORK/features.json" "$WORK/signed-entitlements.json" "$WORK/profile-entitlements.json"
 
