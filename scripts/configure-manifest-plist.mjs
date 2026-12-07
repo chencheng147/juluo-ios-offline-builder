@@ -8,12 +8,13 @@ function privacyDeclarations(manifest) {
   const app = manifest['app-plus'];
   const privacy = app?.distribute?.ios?.privacyDescription ?? {};
   for (const [key, value] of Object.entries(privacy)) {
-    if (key !== 'NSLocationWhenInUseUsageDescription') throw new Error(`unsupported native privacy key: ${key}`);
+    if (!['NSLocationWhenInUseUsageDescription','NSPhotoLibraryUsageDescription'].includes(key)) throw new Error(`unsupported native privacy key: ${key}`);
     if (typeof value !== 'string' || !value.trim()) throw new Error('empty native location privacy description');
   }
   if (Object.hasOwn(app?.modules ?? {}, 'Geolocation') && !privacy.NSLocationWhenInUseUsageDescription) {
     throw new Error('missing native location privacy declaration');
   }
+  if (Object.hasOwn(app?.modules ?? {}, 'Gallery') && !privacy.NSPhotoLibraryUsageDescription) throw new Error('missing native album privacy declaration');
   return privacy;
 }
 

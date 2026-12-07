@@ -7,6 +7,11 @@ on:
         description: juluo branch/tag/commit to build
         required: true
         default: main
+      upload_testflight:
+        description: Upload the verified IPA to TestFlight
+        type: boolean
+        required: true
+        default: true
 
 concurrency:
   group: juluo-ios-offline-testflight
@@ -182,6 +187,7 @@ jobs:
         run: bash scripts/archive-ipa.sh "$(cat offline-sdk/.juluo-project-dir)" ./build/ipa
 
       - name: Upload TestFlight
+        if: ${{ inputs.upload_testflight }}
         env:
           IOS_DCLOUD_APPKEY: ${{ secrets.IOS_DCLOUD_APPKEY }}
           ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}

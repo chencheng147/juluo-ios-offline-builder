@@ -9,7 +9,7 @@ export function configureRuntimeModules(podfile, config, manifest) {
   }
   const declared = Object.keys(app.modules);
   for (const name of declared) {
-    if (!['Geolocation', 'OAuth'].includes(name)) throw new Error(`unsupported runtime module: ${name}`);
+    if (!['Geolocation', 'OAuth', 'Gallery'].includes(name)) throw new Error(`unsupported runtime module: ${name}`);
   }
   const providers = Object.keys(app.distribute?.sdkConfigs?.oauth ?? {});
   if (providers.some(name => name !== 'apple')) throw new Error('unsupported OAuth provider');
@@ -19,6 +19,7 @@ export function configureRuntimeModules(podfile, config, manifest) {
   }
   const modules = ['Core', 'File', 'XMLHttpRequest', 'Zip', 'Canvas', 'Sqlite', 'Log'];
   if (declared.includes('Geolocation')) modules.push('Geolocation');
+  if (declared.includes('Gallery')) modules.push('CameraGallery');
   if (apple) modules.push('Oauth', 'Oauth-Apple');
   const blocks = [...podfile.matchAll(/^uniapp_subspecs\s*=\s*\[[\s\S]*?\]/gm)];
   if (blocks.length !== 1) throw new Error('expected one uniapp_subspecs block');
