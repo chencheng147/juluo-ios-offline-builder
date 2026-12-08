@@ -1,5 +1,7 @@
 # Android 独立构建资产
 
+2026-12-08现行基线更新为实际完整云包106（含Gallery），来源/原证书/模块见[106核验](../../.scratch/activity-images/evidence/android-native-106-20261208.json)。base-runtime.json固定实际106摘要与原生契约；既有构建仓使用同一受保护密钥保存base-106.apk.enc。当前正式资源候选107已通过原证书v1/v2、16KB ZIP对齐、791原生条目不变及Mock来源0门禁，见[107证据](../../.scratch/activity-images/evidence/android-final-107-20261208.json)；真机未验。下方102段落为此前能力与流程记录，路径中base版本按现行base-runtime.json读取。
+
 当前可用链路为 `android-resource-apk.yml`：GitHub Ubuntu标准runner编译固定源码的UniApp资源，复用已核原生壳并用原证书重签。运行过程不调用DCloud云打包；基础原生壳已在2026-12-07通过完整云打包更新到含安全会话模块的102，来源和原签名见[原生证据](../../.scratch/app-session-secure-storage/android-native-102.json)。完整Gradle离线构建尚缺官方Android5.34 SDK与Android AppKey，不能把资源重签称为已完成完整离线构建。
 
 ## 资源重签入口
