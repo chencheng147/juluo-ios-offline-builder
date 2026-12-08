@@ -17,7 +17,12 @@ function privacyDeclarations(manifest) {
     throw new Error('missing native location privacy declaration');
   }
   if (Object.hasOwn(app?.modules ?? {}, 'Gallery') && !privacy.NSPhotoLibraryUsageDescription) throw new Error('missing native album privacy declaration');
-  return privacy;
+  // CameraGallery is the SDK's combined implementation of the declared Gallery module.
+  // Apple requires this purpose string for its static audio API reference even though
+  // our album-only image selection never requests microphone access.
+  return Object.hasOwn(app?.modules ?? {}, 'Gallery')
+    ? { ...privacy, NSMicrophoneUsageDescription: '相册组件兼容说明：本版本仅选择图片，不会使用麦克风。' }
+    : privacy;
 }
 
 export function mergeManifestPlist(host, manifest) {

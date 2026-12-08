@@ -3,16 +3,28 @@ import test from 'node:test';
 import { mergeManifestPlist, validateManifestPlist, mergeDisplayNames, validateDisplayNames } from '../scripts/configure-manifest-plist.mjs';
 const { structuredClone } = globalThis;
 
+test('Gallery SDK static microphone reference has a precise compatibility description without enabling recording', () => {
+  const manifest = { name: '聚落', 'app-plus': { modules: { Gallery: {} }, distribute: { ios: { privacyDescription: { NSPhotoLibraryUsageDescription: '选择图片' } } } } };
+  const host = mergeManifestPlist({}, manifest);
+  assert.equal(host.NSMicrophoneUsageDescription, '相册组件兼容说明：本版本仅选择图片，不会使用麦克风。');
+  assert.equal(host.NSCameraUsageDescription, undefined);
+  validateManifestPlist(host, manifest);
+  const missing = { ...host }; delete missing.NSMicrophoneUsageDescription;
+  assert.throws(() => validateManifestPlist(missing, manifest), /privacy/);
+  assert.throws(() => validateManifestPlist({ ...host, NSPhotoLibraryUsageDescription: undefined }, manifest), /privacy/);
+  assert.throws(() => validateManifestPlist({ CFBundleDisplayName: '聚落', CFBundleName: '聚落', NSMicrophoneUsageDescription: host.NSMicrophoneUsageDescription }, { name: '聚落', 'app-plus': { modules: {} } }), /undeclared native privacy/);
+});
+
 test('IP-01/02: SDK宿主未声明的权限用途必须移除，实际包遗留项必须拒绝', () => {
   const manifest = { name: '聚落', 'app-plus': { modules: { Gallery: {} }, distribute: { ios: { privacyDescription: { NSPhotoLibraryUsageDescription: '选择图片' } } } } };
   const inherited = { CFBundleIdentifier: 'com.juluo.app', NSCameraUsageDescription: 'camera', NSMicrophoneUsageDescription: 'mic',
     NSContactsUsageDescription: 'contacts', NSUserTrackingUsageDescription: 'tracking', NSPhotoLibraryAddUsageDescription: 'save',
     NSLocationTemporaryUsageDescriptionDictionary: { PurposeKey: 'precise' }, 'NSLocationWhenInUseUsageDescription - 2': 'legacy' };
   const merged = mergeManifestPlist(inherited, manifest);
-  assert.deepEqual(Object.keys(merged).filter(key => key.startsWith('NS')), ['NSPhotoLibraryUsageDescription']);
+  assert.deepEqual(Object.keys(merged).filter(key => key.startsWith('NS')), ['NSPhotoLibraryUsageDescription', 'NSMicrophoneUsageDescription']);
   assert.equal(merged.CFBundleIdentifier, 'com.juluo.app');
   for (const key of Object.keys(inherited).filter(key => key.startsWith('NS'))) {
-    assert.throws(() => validateManifestPlist({ ...merged, [key]: inherited[key] }, manifest), /undeclared native privacy/);
+    assert.throws(() => validateManifestPlist({ ...merged, [key]: inherited[key] }, manifest), /privacy/);
   }
   validateManifestPlist(merged, manifest);
 });
