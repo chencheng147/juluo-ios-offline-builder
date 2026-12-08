@@ -1,11 +1,11 @@
 {
-  "baseApkSha256": "951c66b12ab06c047832286149a71dcec470c6d33c89fbaae9bd063467ae9b41",
-  "sourceCommit": "cef759c93afd6f054c3935dec8b079ae6328fbaf",
+  "baseApkSha256": "85ef833902a4f971101920d33c8b24b3c5ec49885e7c718c5cc716aca6b6f09d",
+  "sourceCommit": "3f6c51fe4a7b82eb4417e0e98d1de55c195fdd5c",
   "certificateSha256": "9d1a9c568c453a445054f123128937a699b8e0eb09588d7db94c661f36888882",
   "packageName": "com.quanquan.app",
   "appId": "__UNI__00E5E0E",
   "runtimeVersion": "5.34",
-  "baseVersionCode": 102,
+  "baseVersionCode": 106,
   "versionName": "0.1.0",
   "sourceManifest": {
     "name": "聚落",
@@ -41,6 +41,7 @@
         "delay": 0
       },
       "modules": {
+        "Gallery": {},
         "Geolocation": {},
         "OAuth": {}
       },
@@ -53,6 +54,7 @@
         },
         "ios": {
           "privacyDescription": {
+            "NSPhotoLibraryUsageDescription": "选择图片用于活动介绍或群聊发送。",
             "NSLocationWhenInUseUsageDescription": "用于根据你选择的位置寻找附近的活动和参与者。"
           }
         },
@@ -277,5 +279,5 @@
       "text": true
     }
   },
-  "nativeBuildEvidence": ".scratch/app-session-secure-storage/android-native-102.json"
+  "nativeBuildEvidence": ".scratch/activity-images/evidence/android-native-106-20261208.json"
 }
