@@ -137,6 +137,9 @@ jobs:
           s = p.read_text()
           s = s.replace('ios-arm64/$name.framework', 'ios-arm64_x86_64-simulator/$name.framework')
           s = s.replace('arm64', 'x86_64').replace('ios-x86_64_x86_64-simulator', 'ios-arm64_x86_64-simulator')
+          # The device archive validator requires an arm64 binary. The prior
+          # lipo check enforces the x86_64 simulator slice for this probe.
+          s = '\n'.join(line for line in s.split('\n') if 'validate-native-bundle.mjs' not in line)
           p.write_text(s)
           PY
           bash scripts/prepare-offline-sdk.sh ./offline-sdk ./src/apps/mobile/dist/build/app ./src/apps/mobile/nativeplugins __UNI__00E5E0E 0.1.0 168 ./src/apps/mobile/src/manifest.json
