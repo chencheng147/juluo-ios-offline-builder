@@ -138,7 +138,7 @@ jobs:
           s = s.replace('arm64', 'x86_64')
           s = s.replace('    src="$PROJECT_DIR/../SDK/Libs/$name.xcframework/ios-x86_64/$name.framework"', '''    for simulator_slice in "$PROJECT_DIR/../SDK/Libs/$name.xcframework/"*simulator; do
               candidate="$simulator_slice/$name.framework"
-              if [[ -f "$candidate/$name" ]] && lipo -verify_arch x86_64 "$candidate/$name"; then
+              if [[ -f "$candidate/$name" ]] && lipo "$candidate/$name" -verify_arch x86_64; then
                 src="$candidate"
                 break
               fi
