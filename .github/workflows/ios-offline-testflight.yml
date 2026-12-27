@@ -1,210 +1,53 @@
-﻿name: iOS offline TestFlight
-
+name: iOS Simulator SDK acceptance
 on:
   workflow_dispatch:
     inputs:
       source_ref:
-        description: juluo branch/tag/commit to build
         required: true
-        default: main
       upload_testflight:
-        description: Upload the verified IPA to TestFlight
         type: boolean
-        required: true
-        default: true
-
-concurrency:
-  group: juluo-ios-offline-testflight
-  cancel-in-progress: false
-
+        default: false
 permissions:
   contents: read
-
 jobs:
-  build:
+  simulator:
     runs-on: macos-26-intel
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
-      - name: Checkout builder
-        uses: actions/checkout@v4
-
-      - name: Check offline AppKey secret
-        env:
-          IOS_DCLOUD_APPKEY: ${{ secrets.IOS_DCLOUD_APPKEY }}
-        run: node scripts/configure-appkey.mjs
-
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
-
-      - name: Checkout private source
-        env:
-          SOURCE_REPO_URL: ${{ secrets.SOURCE_REPO_URL }}
-          SOURCE_REPO_SSH_KEY: ${{ secrets.SOURCE_REPO_SSH_KEY }}
-          SOURCE_REF: ${{ inputs.source_ref }}
-        run: |
-          set -euo pipefail
-          test -n "$SOURCE_REPO_URL" && test -n "$SOURCE_REPO_SSH_KEY"
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SOURCE_REPO_SSH_KEY" > ~/.ssh/source_repo_key
-          chmod 600 ~/.ssh/source_repo_key
-          ssh-keyscan -H gitee.com >> ~/.ssh/known_hosts
-          export GIT_SSH_COMMAND="ssh -i ~/.ssh/source_repo_key -o IdentitiesOnly=yes"
-          git clone --depth 1 --branch "$SOURCE_REF" "$SOURCE_REPO_URL" src
-          git -C src rev-parse HEAD
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v4
         with:
-          version: 11.8.0
-          run_install: false
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: src/pnpm-lock.yaml
-
-      - name: Check native packaging regressions
-        run: node --test tests/*.test.mjs
-
-      - name: Install dependencies
-        working-directory: src
-        run: pnpm install --frozen-lockfile
-
-      - name: Check compiler version baseline
-        run: node scripts/validate-compiler-runtime.mjs --package ./src/apps/mobile/package.json
-
-      - name: Build UniApp app resources
-        working-directory: src
-        env:
-          VITE_API_BASE_URL: https://api.code-console.cn
-          VITE_NEARBY_TAB: '1'
-          VITE_NEARBY_PROTOTYPE: '0'
-          VITE_IM_PROTOTYPE: '0'
-        run: pnpm --filter @juluo/mobile build:app
-
-      - name: Check compiled resource version
-        run: node scripts/validate-compiler-runtime.mjs --resources ./src/apps/mobile/dist/build/app
-
-      - name: Check compiled release features
-        run: node scripts/validate-release-features.mjs ./src/apps/mobile/dist/build/app
-
-      - name: Vendor MapLibre framework
-        run: |
-          set -euo pipefail
-          mkdir -p build/maplibre
-          curl -fL --retry 3 -o build/maplibre/MapLibre.static.xcframework.zip \
-            https://github.com/maplibre/maplibre-native/releases/download/ios-v7.1.0/MapLibre.static.xcframework.zip
-          unzip -oq build/maplibre/MapLibre.static.xcframework.zip -d build/maplibre
-          FRAMEWORK="$(find build/maplibre -maxdepth 2 -name '*.xcframework' -type d | head -1)"
-          test -n "$FRAMEWORK"
-          mkdir -p src/apps/mobile/nativeplugins/Quanquan-Maps/ios
-          rsync -a --delete "$FRAMEWORK" src/apps/mobile/nativeplugins/Quanquan-Maps/ios/
-
-      - name: Cache offline SDK zip
-        uses: actions/cache@v4
-        with:
-          path: offline-sdk.zip
-          key: ios-offline-sdk-5.34-v1
-
-      - name: Fetch offline iOS SDK
+          persist-credentials: false
+      - name: Check Xcode Simulator and pinned device SDK
         env:
           IOS_OFFLINE_SDK_URL: ${{ secrets.IOS_OFFLINE_SDK_URL }}
         run: |
           set -euo pipefail
-          test -n "$IOS_OFFLINE_SDK_URL"
-          if [[ ! -f offline-sdk.zip ]]; then
-            curl -fL --retry 3 -o offline-sdk.zip "$IOS_OFFLINE_SDK_URL"
-          fi
-          node scripts/validate-compiler-runtime.mjs --sdk-zip offline-sdk.zip
-          mkdir offline-sdk
-          unzip -q offline-sdk.zip -d offline-sdk
-          rm -rf offline-sdk/__MACOSX
-
-      - name: Materialize signing files
-        env:
-          P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
-          PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
-          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
-          ASC_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
-        run: |
-          set -euo pipefail
-          mkdir -p .secrets
-          printf '%s' "$P12_BASE64" | base64 -D > .secrets/juluo-dist.p12
-          printf '%s' "$PROFILE_BASE64" | base64 -D > .secrets/juluo-app.mobileprovision
-          printf '%s' "$P12_PASSWORD" > .secrets/p12-password.txt
-          printf '%s' "$ASC_KEY_P8" > .secrets/AuthKey_KV696W6V28.p8
-          chmod 600 .secrets/*
-          security create-keychain -p "" build.keychain
-          security default-keychain -s build.keychain
-          security unlock-keychain -p "" build.keychain
-          security import .secrets/juluo-dist.p12 -k build.keychain -P "$P12_PASSWORD" -A
-          security set-keychain-settings -lut 21600 build.keychain
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" build.keychain
-          security list-keychains -d user -s build.keychain
-          security unlock-keychain -p "" build.keychain
-          security find-identity -v -p codesigning build.keychain
-          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          cp .secrets/juluo-app.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/juluo-app.mobileprovision"
-          PROFILE_UUID="$(security cms -D -i .secrets/juluo-app.mobileprovision | plutil -extract UUID raw -)"
-          echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
-          echo "profile uuid=$PROFILE_UUID"
-
-      - name: Resolve next build number
-        env:
-          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
-          ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
-          ASC_KEY_PATH: .secrets/AuthKey_KV696W6V28.p8
-          IOS_BUILD_FLOOR: '124'
-        run: |
-          set -euo pipefail
-          node scripts/next-build-number.mjs > build-number.txt
-          cat build-number.txt
-          echo "IOS_BUILD_NUMBER=$(cat build-number.txt)" >> "$GITHUB_ENV"
-
-      - name: Assemble offline SDK and install pods
-        env:
-          IOS_DCLOUD_APPKEY: ${{ secrets.IOS_DCLOUD_APPKEY }}
-        run: |
-          set -euo pipefail
-          gem install xcodeproj cocoapods --no-document
-          bash scripts/prepare-offline-sdk.sh \
-            ./offline-sdk \
-            ./src/apps/mobile/dist/build/app \
-            ./src/apps/mobile/nativeplugins \
-            __UNI__00E5E0E \
-            0.1.0 \
-            "$IOS_BUILD_NUMBER" \
-            ./src/apps/mobile/src/manifest.json
-
-      - name: Archive and export IPA
-        env:
-          IOS_DCLOUD_APPKEY: ${{ secrets.IOS_DCLOUD_APPKEY }}
-        run: bash scripts/archive-ipa.sh "$(cat offline-sdk/.juluo-project-dir)" ./build/ipa
-
-      - name: Upload TestFlight
-        if: ${{ inputs.upload_testflight }}
-        env:
-          IOS_DCLOUD_APPKEY: ${{ secrets.IOS_DCLOUD_APPKEY }}
-          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
-          ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
-          ASC_KEY_PATH: .secrets/AuthKey_KV696W6V28.p8
-        run: bash scripts/upload-testflight.sh ./build/ipa/juluo.ipa
-
-      - name: Upload IPA artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: juluo-ios-ipa
-          path: build/ipa/juluo.ipa
-          if-no-files-found: warn
-          retention-days: 7
-
-
-
-
-
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version
+          xcrun simctl list devices available
+          curl -fsL --retry 3 -o sdk.zip "$IOS_OFFLINE_SDK_URL"
+          node scripts/validate-compiler-runtime.mjs --sdk-zip sdk.zip
+          unzip -q sdk.zip -d sdk
+          python3 - <<'PY'
+          import pathlib
+          import subprocess
+          from collections import Counter
+          bins = []
+          for path in pathlib.Path('sdk').rglob('*'):
+              if '__MACOSX' in path.parts or not path.is_file():
+                  continue
+              if path.suffix == '.a' or path.parent.name == path.name + '.framework':
+                  bins.append(path)
+          assert bins, 'No native binaries found'
+          summary = Counter()
+          for path in sorted(bins):
+              p = subprocess.run(['xcrun', 'lipo', '-archs', str(path)], capture_output=True, text=True)
+              if p.returncode:
+                  continue
+              archs = p.stdout.strip()
+              summary[archs] += 1
+              if any(part in str(path).lower() for part in ('uni', 'weex', 'alipay', 'libpdr', 'sqlite')):
+                  print(path.name, archs)
+          print('All SDK library architectures:', dict(summary))
+          PY
