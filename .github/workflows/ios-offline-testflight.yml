@@ -135,8 +135,17 @@ jobs:
           from pathlib import Path
           p = Path("scripts/prepare-offline-sdk.sh")
           s = p.read_text()
-          s = s.replace('ios-arm64/$name.framework', 'ios-arm64_x86_64-simulator/$name.framework')
-          s = s.replace('arm64', 'x86_64').replace('ios-x86_64_x86_64-simulator', 'ios-arm64_x86_64-simulator')
+          s = s.replace('arm64', 'x86_64')
+          s = s.replace('    src="$PROJECT_DIR/../SDK/Libs/$name.xcframework/ios-x86_64/$name.framework"', '''    for simulator_slice in "$PROJECT_DIR/../SDK/Libs/$name.xcframework/"*simulator; do
+              candidate="$simulator_slice/$name.framework"
+              if [[ -f "$candidate/$name" ]] && lipo -verify_arch x86_64 "$candidate/$name"; then
+                src="$candidate"
+                break
+              fi
+            done
+            if [[ ! -f "$src/$name" ]]; then
+              find "$PROJECT_DIR/../SDK/Libs" -path "*$name*" -maxdepth 4 -print
+            fi''')
           # The device archive validator requires an arm64 binary. The prior
           # lipo check enforces the x86_64 simulator slice for this probe.
           s = '\n'.join(line for line in s.split('\n') if 'validate-native-bundle.mjs' not in line)
