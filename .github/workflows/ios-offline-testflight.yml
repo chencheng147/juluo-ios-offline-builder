@@ -152,9 +152,14 @@ jobs:
           p.write_text(s)
           PY
           bash scripts/prepare-offline-sdk.sh ./offline-sdk ./src/apps/mobile/dist/build/app ./src/apps/mobile/nativeplugins __UNI__00E5E0E 0.1.0 168 ./src/apps/mobile/src/manifest.json
-          project="$(cat offline-sdk/.juluo-project-dir)"
+          project="$(cd "$(cat offline-sdk/.juluo-project-dir)" && pwd)"
           sdk="$(dirname "$project")"
-          headers="$(find "$sdk" -maxdepth 5 -type d \( -name inc -o -path '*/inc/*' -o -path '*/nativeplugins/*/ios' \) -print | paste -sd' ' -)"
+          headers="$({
+            find "$sdk" -maxdepth 4 -type d -name inc -print
+            find "$sdk" -maxdepth 5 -type d -path '*/inc/*' -print
+            find "$project" -maxdepth 4 -type d \( -name inc -o -path '*/nativeplugins/*/ios' \) -print
+            find "$sdk" -type f \( -name PDRCore.h -o -name DCUniModule.h \) -exec dirname {} \;
+          } | sort -u | paste -sd' ' -)"
           set -o pipefail
           xcodebuild -workspace "$project/HBuilder-Hello.xcworkspace" -scheme HBuilder -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/build/Simulator" \
