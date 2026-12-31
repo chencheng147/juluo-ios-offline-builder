@@ -42,6 +42,13 @@ node "$(dirname "$0")/validate-compiler-runtime.mjs" --app "$APP" --resources "$
 cp "$PROFILE" "$APP/embedded.mobileprovision"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$APP/Info.plist"
 
+# Keep the resource-resign path aligned with full offline builds. The base IPA
+# can carry privacy keys from a previous app version, so merge the current
+# source manifest before signing and validating the artifact.
+MANIFEST="${IOS_SOURCE_MANIFEST:-./src/apps/mobile/src/manifest.json}"
+test -f "$MANIFEST"
+node "$(dirname "$0")/configure-manifest-plist.mjs" --merge "$APP/Info.plist" "$MANIFEST"
+
 EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
 if [[ -n "$EXECUTABLE" && -f "$APP/$EXECUTABLE" ]]; then
   python3 "$(dirname "$0")/patch-auth-user.py" "$APP/$EXECUTABLE"
