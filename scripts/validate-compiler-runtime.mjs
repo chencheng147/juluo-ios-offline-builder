@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { readImage } from './validate-native-bundle.mjs';
+import { readArm64ImageBytes, readImage } from './validate-native-bundle.mjs';
 
 const baseline = JSON.parse(fs.readFileSync(new URL('../runtime-baseline.json', import.meta.url), 'utf8'));
 
@@ -21,7 +21,9 @@ function validateRuntime(app) {
   for (const [name, expected] of Object.entries(baseline.frameworkUuids)) {
     const file = path.join(app, 'Frameworks', `${name}.framework`, name);
     readImage(file); // Validate architecture, platform and load-command bounds first.
-    const bytes = fs.readFileSync(file);
+    // UUIDs must be read from the same arm64 device slice that readImage
+    // validated. FAT32/FAT64 headers are not Mach-O load-command headers.
+    const bytes = readArm64ImageBytes(file);
     const uuids = [];
     let offset = 32;
     for (let i = 0; i < bytes.readUInt32LE(16); i++) {

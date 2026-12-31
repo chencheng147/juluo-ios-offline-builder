@@ -4,8 +4,12 @@ import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+export function readArm64ImageBytes(file) {
+  return selectArm64Slice(file, fs.readFileSync(file));
+}
+
 export function readImage(file) {
-  const bytes = selectArm64Slice(file, fs.readFileSync(file));
+  const bytes = readArm64ImageBytes(file);
   if (bytes.length < 32 || bytes.readUInt32LE(0) !== 0xfeedfacf) {
     throw new Error(`expected arm64 Mach-O (thin or universal): ${file}`);
   }
@@ -70,6 +74,7 @@ function selectArm64Slice(file, bytes) {
     throw new Error(`truncated universal Mach-O: ${file}`);
   }
 
+  let firstArm64;
   for (let index = 0; index < count; index += 1) {
     const entry = 8 + index * entrySize;
     const cpuType = read32(entry);
@@ -80,10 +85,31 @@ function selectArm64Slice(file, bytes) {
     if (offset > BigInt(bytes.length) || end > BigInt(bytes.length) || end < offset) {
       throw new Error(`invalid arm64 slice bounds: ${file}`);
     }
-    return bytes.subarray(Number(offset), Number(end));
+    const slice = bytes.subarray(Number(offset), Number(end));
+    firstArm64 ??= slice;
+    if (isDeviceArm64Slice(slice)) return slice;
   }
 
+  if (firstArm64) return firstArm64;
   throw new Error(`non-arm64 binary: ${file}`);
+}
+
+function isDeviceArm64Slice(bytes) {
+  if (bytes.length < 32 || bytes.readUInt32LE(0) !== 0xfeedfacf || bytes.readUInt32LE(4) !== 0x100000c) return false;
+  const end = 32 + bytes.readUInt32LE(20);
+  if (end > bytes.length) return false;
+  let platform;
+  let offset = 32;
+  for (let index = 0; index < bytes.readUInt32LE(16); index += 1) {
+    if (offset + 8 > end) return false;
+    const command = bytes.readUInt32LE(offset);
+    const size = bytes.readUInt32LE(offset + 4);
+    if (size < 8 || offset + size > end) return false;
+    if (command === 0x32 && size >= 24) platform = bytes.readUInt32LE(offset + 8);
+    else if (command === 0x25 && platform === undefined) platform = 2;
+    offset += size;
+  }
+  return offset === end && platform === 2;
 }
 
 export function validateNativeBundle(app, executable = 'HBuilder') {

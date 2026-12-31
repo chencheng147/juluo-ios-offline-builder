@@ -62,14 +62,30 @@ test('native baseline is checked even when replacing an older resource set', t =
   const run = () => spawnSync(process.execPath, [cli, '--app', app], { encoding: 'utf8' });
   assert.equal(run().status, 0, 'registered native runtime must be accepted without examining the old resources');
   const core = path.join(app, 'Frameworks/DCUniBase.framework/DCUniBase');
+  const deviceSlice = fs.readFileSync(core);
+  const simulatorSlice = Buffer.from(deviceSlice);
+  simulatorSlice.writeUInt32LE(7, 40);
+  const universal = Buffer.alloc(8 + 2 * 20);
+  universal.writeUInt32BE(0xcafebabe, 0);
+  universal.writeUInt32BE(2, 4);
+  for (const [index, slice] of [simulatorSlice, deviceSlice].entries()) {
+    const entry = 8 + index * 20;
+    const offset = universal.length + (index === 0 ? 0 : simulatorSlice.length);
+    universal.writeUInt32BE(slice.readUInt32LE(4), entry);
+    universal.writeUInt32BE(6, entry + 4);
+    universal.writeUInt32BE(offset, entry + 8);
+    universal.writeUInt32BE(slice.length, entry + 12);
+  }
+  fs.writeFileSync(core, Buffer.concat([universal, simulatorSlice, deviceSlice]));
+  assert.equal(run().status, 0, 'registered arm64 device slices in a FAT framework must pass');
   const changed = fs.readFileSync(core);
-  changed[64] ^= 1;
+  changed[universal.length + simulatorSlice.length + 64] ^= 1;
   fs.writeFileSync(core, changed);
   const unknown = run();
   assert.notEqual(unknown.status, 0);
   assert.match(unknown.stderr, /unregistered.*DCUniBase/);
-  changed[64] ^= 1;
-  changed.writeUInt32LE(7, 40);
+  changed[universal.length + simulatorSlice.length + 64] ^= 1;
+  changed.writeUInt32LE(7, universal.length + simulatorSlice.length + 40);
   fs.writeFileSync(core, changed);
   assert.notEqual(run().status, 0, 'simulator must be refused even with the registered UUID');
   fs.rmSync(core);
