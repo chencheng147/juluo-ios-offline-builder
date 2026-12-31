@@ -9,7 +9,7 @@ export function configureRuntimeModules(podfile, config, manifest) {
   }
   const declared = Object.keys(app.modules);
   for (const name of declared) {
-    if (!['Geolocation', 'OAuth', 'Gallery'].includes(name)) throw new Error(`unsupported runtime module: ${name}`);
+    if (!['Geolocation', 'OAuth', 'Gallery', 'Sqlite'].includes(name)) throw new Error(`unsupported runtime module: ${name}`);
   }
   const providers = Object.keys(app.distribute?.sdkConfigs?.oauth ?? {});
   if (providers.some(name => name !== 'apple')) throw new Error('unsupported OAuth provider');
