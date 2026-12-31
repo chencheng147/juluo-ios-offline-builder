@@ -5,9 +5,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export function readImage(file) {
-  const bytes = fs.readFileSync(file);
+  const bytes = selectArm64Slice(file, fs.readFileSync(file));
   if (bytes.length < 32 || bytes.readUInt32LE(0) !== 0xfeedfacf) {
-    throw new Error(`expected thin arm64 Mach-O (no simulator/fat binary): ${file}`);
+    throw new Error(`expected arm64 Mach-O (thin or universal): ${file}`);
   }
   if (bytes.readUInt32LE(4) !== 0x100000c) throw new Error(`non-arm64 binary: ${file}`);
   const dependencies = [];
@@ -50,6 +50,40 @@ export function readImage(file) {
   if (offset !== end) throw new Error(`inconsistent load command count: ${file}`);
   if (platform !== 2) throw new Error(`not an iOS device binary (platform=${platform}): ${file}`);
   return { dependencies, rpaths };
+}
+
+function selectArm64Slice(file, bytes) {
+  if (bytes.length < 4) throw new Error(`expected arm64 Mach-O (thin or universal): ${file}`);
+  const magic = bytes.readUInt32BE(0);
+  const fat32 = magic === 0xcafebabe || magic === 0xbebafeca;
+  const fat64 = magic === 0xcafebabf || magic === 0xbfbafeca;
+  if (!fat32 && !fat64) return bytes;
+
+  const littleEndian = magic === 0xbebafeca || magic === 0xbfbafeca;
+  const read32 = (offset) => littleEndian ? bytes.readUInt32LE(offset) : bytes.readUInt32BE(offset);
+  const read64 = (offset) => littleEndian ? bytes.readBigUInt64LE(offset) : bytes.readBigUInt64BE(offset);
+  if (bytes.length < 8) throw new Error(`truncated universal Mach-O: ${file}`);
+  const count = read32(4);
+  const entrySize = fat64 ? 32 : 20;
+  const tableEnd = 8 + count * entrySize;
+  if (!Number.isSafeInteger(tableEnd) || tableEnd > bytes.length) {
+    throw new Error(`truncated universal Mach-O: ${file}`);
+  }
+
+  for (let index = 0; index < count; index += 1) {
+    const entry = 8 + index * entrySize;
+    const cpuType = read32(entry);
+    if (cpuType !== 0x100000c) continue;
+    const offset = fat64 ? read64(entry + 8) : BigInt(read32(entry + 8));
+    const size = fat64 ? read64(entry + 16) : BigInt(read32(entry + 12));
+    const end = offset + size;
+    if (offset > BigInt(bytes.length) || end > BigInt(bytes.length) || end < offset) {
+      throw new Error(`invalid arm64 slice bounds: ${file}`);
+    }
+    return bytes.subarray(Number(offset), Number(end));
+  }
+
+  throw new Error(`non-arm64 binary: ${file}`);
 }
 
 export function validateNativeBundle(app, executable = 'HBuilder') {

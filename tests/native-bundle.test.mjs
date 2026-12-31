@@ -37,6 +37,26 @@ function image(dependencies = [], { cpu = 0x100000c, platform = 2, rpaths = ['@e
   return Buffer.concat([header, ...commands]);
 }
 
+function universalArm64Image(bytes, { includeSimulator = false } = {}) {
+  const slices = includeSimulator ? [image([], { cpu: 0x1000007, platform: 7 }), bytes] : [bytes];
+  const headerSize = 8 + slices.length * 20;
+  let offset = headerSize;
+  const header = Buffer.alloc(headerSize);
+  header.writeUInt32BE(0xcafebabe, 0);
+  header.writeUInt32BE(slices.length, 4);
+  for (let index = 0; index < slices.length; index += 1) {
+    const entry = 8 + index * 20;
+    const slice = slices[index];
+    header.writeUInt32BE(slice.readUInt32LE(4), entry);
+    header.writeUInt32BE(6, entry + 4);
+    header.writeUInt32BE(offset, entry + 8);
+    header.writeUInt32BE(slice.length, entry + 12);
+    header.writeUInt32BE(0, entry + 16);
+    offset += slice.length;
+  }
+  return Buffer.concat([header, ...slices]);
+}
+
 function bundle(t) {
   const app = fs.mkdtempSync(path.join(os.tmpdir(), 'juluo-native-'));
   t.after(() => fs.rmSync(app, { recursive: true, force: true }));
@@ -71,6 +91,13 @@ test('arm64 simulator and x86_64 binaries are rejected even when the files exist
   assert.throws(() => validateNativeBundle(app), /not an iOS device binary/);
   write('Frameworks/DCUniBase.framework/DCUniBase', image([], { cpu: 0x1000007 }));
   assert.throws(() => validateNativeBundle(app), /non-arm64/);
+});
+
+test('a universal framework with an arm64 device slice is accepted', t => {
+  const { app, write } = bundle(t);
+  write('Frameworks/DCUniBase.framework/DCUniBase', universalArm64Image(image(), { includeSimulator: true }));
+  write('HBuilder', image(['@rpath/DCUniBase.framework/DCUniBase']));
+  assert.equal(validateNativeBundle(app).binaries.length, 2);
 });
 
 test('malformed native load commands fail instead of accepting an incomplete scan', t => {
