@@ -131,6 +131,46 @@ test('offline builds validate against the framework UUIDs from the verified SDK 
   assert.match(rejected.stderr, /unregistered.*DCUniBase.*expected UUID.*got/);
 });
 
+test('offline runtime lookup follows xcframework symlinks', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'juluo-sdk-symlink-'));
+  const app = path.join(root, 'App.app');
+  const sdk = path.join(root, 'SDK', 'Libs');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const uuids = {
+    DCUniBase: '2af6b4c3df9a3c61bf7a193fb1f2f515',
+    DCloudUTSExtAPI: '676c77a6c48c30b79c7f6d7adbe73be6',
+    DCloudUTSFoundation: '813b876dcb1c3d2d84e2d2e4bc70aea9',
+  };
+  for (const [name, uuid] of Object.entries(uuids)) {
+    const binary = Buffer.alloc(80);
+    binary.writeUInt32LE(0xfeedfacf, 0);
+    binary.writeUInt32LE(0x100000c, 4);
+    binary.writeUInt32LE(6, 12);
+    binary.writeUInt32LE(2, 16);
+    binary.writeUInt32LE(48, 20);
+    binary.writeUInt32LE(0x32, 32);
+    binary.writeUInt32LE(24, 36);
+    binary.writeUInt32LE(2, 40);
+    binary.writeUInt32LE(0x1b, 56);
+    binary.writeUInt32LE(24, 60);
+    Buffer.from(uuid, 'hex').copy(binary, 64);
+    const framework = name === 'DCloudUTSExtAPI'
+      ? path.join(root, 'real-libs', `${name}.xcframework`, 'ios-arm64', `${name}.framework`)
+      : path.join(root, 'real-libs', `${name}.framework`);
+    fs.mkdirSync(framework, { recursive: true });
+    fs.writeFileSync(path.join(framework, name), binary);
+    const appFramework = path.join(app, 'Frameworks', name + '.framework');
+    fs.mkdirSync(appFramework, { recursive: true });
+    fs.writeFileSync(path.join(appFramework, name), binary);
+  }
+  fs.mkdirSync(sdk, { recursive: true });
+  fs.symlinkSync(path.join(root, 'real-libs', 'DCUniBase.framework'), path.join(sdk, 'DCUniBase.framework'), 'junction');
+  fs.symlinkSync(path.join(root, 'real-libs', 'DCloudUTSFoundation.framework'), path.join(sdk, 'DCloudUTSFoundation.framework'), 'junction');
+  fs.symlinkSync(path.join(root, 'real-libs', 'DCloudUTSExtAPI.xcframework'), path.join(sdk, 'DCloudUTSExtAPI.xcframework'), 'junction');
+  const run = spawnSync(process.execPath, [cli, '--app', app, '--framework-dir', sdk], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+});
+
 test('source package versions and SDK archive must match the registered baseline', t => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'juluo-version-input-'));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));

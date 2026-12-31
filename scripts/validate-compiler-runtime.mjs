@@ -39,10 +39,15 @@ function findFrameworkBinary(root, name) {
   const direct = path.join(root, `${name}.framework`, name);
   if (fs.existsSync(direct)) return direct;
   const matches = [];
+  const visited = new Set();
   function visit(dir) {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const realDir = fs.realpathSync(dir);
+    if (visited.has(realDir)) return;
+    visited.add(realDir);
+    for (const entry of fs.readdirSync(realDir, { withFileTypes: true })) {
       const candidate = path.join(dir, entry.name);
-      if (entry.isDirectory()) visit(candidate);
+      const isDirectory = entry.isDirectory() || (entry.isSymbolicLink() && fs.statSync(candidate).isDirectory());
+      if (isDirectory) visit(candidate);
       else if (entry.name === name && path.basename(path.dirname(candidate)) === `${name}.framework`) matches.push(candidate);
     }
   }
