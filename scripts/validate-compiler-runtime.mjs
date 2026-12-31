@@ -52,10 +52,20 @@ function findFrameworkBinary(root, name) {
     }
   }
   visit(root);
-  if (matches.length !== 1) {
-    throw new Error(`could not resolve ${name}.framework under ${root}`);
+  const uniqueMatches = [...new Set(matches.map(file => fs.realpathSync(file)))];
+  const validMatches = [];
+  const errors = [];
+  for (const file of uniqueMatches) {
+    try {
+      readUuid(file, name);
+      validMatches.push(file);
+    } catch (error) {
+      errors.push(error);
+    }
   }
-  return matches[0];
+  if (validMatches.length === 1) return validMatches[0];
+  if (validMatches.length === 0 && errors.length > 0) throw errors[0];
+  throw new Error(`could not resolve a unique iOS device ${name}.framework under ${root}`);
 }
 
 function frameworkUuidsFromDirectory(root) {

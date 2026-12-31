@@ -131,7 +131,7 @@ test('offline builds validate against the framework UUIDs from the verified SDK 
   assert.match(rejected.stderr, /unregistered.*DCUniBase.*expected UUID.*got/);
 });
 
-test('offline runtime lookup follows xcframework symlinks', t => {
+test('offline runtime lookup selects the iOS device slice from symlinked xcframeworks', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'juluo-sdk-symlink-'));
   const app = path.join(root, 'App.app');
   const sdk = path.join(root, 'SDK', 'Libs');
@@ -163,6 +163,11 @@ test('offline runtime lookup follows xcframework symlinks', t => {
     fs.mkdirSync(appFramework, { recursive: true });
     fs.writeFileSync(path.join(appFramework, name), binary);
   }
+  const simulatorFramework = path.join(root, 'real-libs', 'DCloudUTSExtAPI.xcframework', 'ios-arm64_x86_64-simulator', 'DCloudUTSExtAPI.framework');
+  fs.mkdirSync(simulatorFramework, { recursive: true });
+  const simulatorBinary = fs.readFileSync(path.join(root, 'real-libs', 'DCloudUTSExtAPI.xcframework', 'ios-arm64', 'DCloudUTSExtAPI.framework', 'DCloudUTSExtAPI'));
+  simulatorBinary.writeUInt32LE(7, 40);
+  fs.writeFileSync(path.join(simulatorFramework, 'DCloudUTSExtAPI'), simulatorBinary);
   fs.mkdirSync(sdk, { recursive: true });
   fs.symlinkSync(path.join(root, 'real-libs', 'DCUniBase.framework'), path.join(sdk, 'DCUniBase.framework'), 'junction');
   fs.symlinkSync(path.join(root, 'real-libs', 'DCloudUTSFoundation.framework'), path.join(sdk, 'DCloudUTSFoundation.framework'), 'junction');
