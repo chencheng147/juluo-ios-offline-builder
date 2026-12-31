@@ -40,7 +40,7 @@ test('native baseline is checked even when replacing an older resource set', t =
   const uuids = {
     DCUniBase: '271c0ead5d91334bb5391885e8ffb277',
     DCloudUTSExtAPI: '676c77a6c48c30b79c7f6d7adbe73be6',
-    DCloudUTSFoundation: 'd19a332110763157aeb78b63f8a78036',
+    DCloudUTSFoundation: '813b876dcb1c3d2d84e2d2e4bc70aea9',
   };
   for (const [name, uuid] of Object.entries(uuids)) {
     const binary = Buffer.alloc(80);
