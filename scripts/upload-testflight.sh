@@ -8,7 +8,22 @@ KEY_ID="${ASC_API_KEY_ID:?ASC_API_KEY_ID}"
 ISSUER_ID="${ASC_API_KEY_ISSUER_ID:?ASC_API_KEY_ISSUER_ID}"
 KEY_PATH="${ASC_KEY_PATH:-.secrets/AuthKey_KV696W6V28.p8}"
 
-[[ -f "$IPA" && -f "$KEY_PATH" ]]
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+if [[ "$IPA" != /* ]]; then
+  IPA="$REPO_ROOT/${IPA#./}"
+fi
+if [[ "$KEY_PATH" != /* ]]; then
+  KEY_PATH="$REPO_ROOT/${KEY_PATH#./}"
+fi
+if [[ ! -f "$IPA" ]]; then
+  echo "IPA not found: $IPA (working directory: $PWD)" >&2
+  exit 1
+fi
+if [[ ! -f "$KEY_PATH" ]]; then
+  echo "App Store Connect API key not found: $KEY_PATH" >&2
+  exit 1
+fi
 if [[ -n "$RUNTIME_FRAMEWORK_DIR" ]]; then
   bash "$(dirname "$0")/validate-ipa.sh" "$IPA" "$RUNTIME_FRAMEWORK_DIR"
 else
