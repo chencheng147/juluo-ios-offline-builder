@@ -92,6 +92,45 @@ test('native baseline is checked even when replacing an older resource set', t =
   assert.notEqual(run().status, 0, 'missing native library must be refused');
 });
 
+test('offline builds validate against the framework UUIDs from the verified SDK directory', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'juluo-sdk-runtime-'));
+  const app = path.join(root, 'App.app');
+  const sdk = path.join(root, 'SDK', 'Libs');
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const uuids = {
+    DCUniBase: '2af6b4c3df9a3c61bf7a193fb1f2f515',
+    DCloudUTSExtAPI: '676c77a6c48c30b79c7f6d7adbe73be6',
+    DCloudUTSFoundation: '813b876dcb1c3d2d84e2d2e4bc70aea9',
+  };
+  for (const [name, uuid] of Object.entries(uuids)) {
+    const binary = Buffer.alloc(80);
+    binary.writeUInt32LE(0xfeedfacf, 0);
+    binary.writeUInt32LE(0x100000c, 4);
+    binary.writeUInt32LE(6, 12);
+    binary.writeUInt32LE(2, 16);
+    binary.writeUInt32LE(48, 20);
+    binary.writeUInt32LE(0x32, 32);
+    binary.writeUInt32LE(24, 36);
+    binary.writeUInt32LE(2, 40);
+    binary.writeUInt32LE(0x1b, 56);
+    binary.writeUInt32LE(24, 60);
+    Buffer.from(uuid, 'hex').copy(binary, 64);
+    fs.mkdirSync(path.join(sdk, `${name}.framework`), { recursive: true });
+    fs.writeFileSync(path.join(sdk, `${name}.framework`, name), binary);
+    fs.mkdirSync(path.join(app, 'Frameworks', `${name}.framework`), { recursive: true });
+    fs.writeFileSync(path.join(app, 'Frameworks', `${name}.framework`, name), binary);
+  }
+  const run = () => spawnSync(process.execPath, [cli, '--app', app, '--framework-dir', sdk], { encoding: 'utf8' });
+  assert.equal(run().status, 0, run().stderr);
+  const core = path.join(app, 'Frameworks/DCUniBase.framework/DCUniBase');
+  const changed = fs.readFileSync(core);
+  changed[64] ^= 1;
+  fs.writeFileSync(core, changed);
+  const rejected = run();
+  assert.notEqual(rejected.status, 0);
+  assert.match(rejected.stderr, /unregistered.*DCUniBase.*expected UUID.*got/);
+});
+
 test('source package versions and SDK archive must match the registered baseline', t => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'juluo-version-input-'));
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));

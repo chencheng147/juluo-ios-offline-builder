@@ -3,12 +3,17 @@
 set -euo pipefail
 
 IPA="${1:?ipa path}"
+RUNTIME_FRAMEWORK_DIR="${2:-}"
 KEY_ID="${ASC_API_KEY_ID:?ASC_API_KEY_ID}"
 ISSUER_ID="${ASC_API_KEY_ISSUER_ID:?ASC_API_KEY_ISSUER_ID}"
 KEY_PATH="${ASC_KEY_PATH:-.secrets/AuthKey_KV696W6V28.p8}"
 
 [[ -f "$IPA" && -f "$KEY_PATH" ]]
-bash "$(dirname "$0")/validate-ipa.sh" "$IPA"
+if [[ -n "$RUNTIME_FRAMEWORK_DIR" ]]; then
+  bash "$(dirname "$0")/validate-ipa.sh" "$IPA" "$RUNTIME_FRAMEWORK_DIR"
+else
+  bash "$(dirname "$0")/validate-ipa.sh" "$IPA"
+fi
 BUILD_PLIST="$(mktemp)"
 trap 'rm -f "$BUILD_PLIST"' EXIT
 unzip -p "$IPA" 'Payload/*.app/Info.plist' > "$BUILD_PLIST"

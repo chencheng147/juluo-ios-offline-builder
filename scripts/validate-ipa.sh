@@ -38,7 +38,11 @@ APP_ID="${IOS_APP_ID:-__UNI__00E5E0E}"
 [[ -f "$APP/Pandora/apps/$APP_ID/www/app-config.js" ]]
 grep -q "appid=\"$APP_ID\"" "$APP/control.xml"
 [[ ! -d "$APP/Pandora/apps/__UNI__33C5XXX" ]]
-node "$(dirname "$0")/validate-compiler-runtime.mjs" --app "$APP" --resources "$APP/Pandora/apps/$APP_ID/www"
+if [[ -n "${2:-}" ]]; then
+  node "$(dirname "$0")/validate-compiler-runtime.mjs" --app "$APP" --framework-dir "$2" --resources "$APP/Pandora/apps/$APP_ID/www"
+else
+  node "$(dirname "$0")/validate-compiler-runtime.mjs" --app "$APP" --resources "$APP/Pandora/apps/$APP_ID/www"
+fi
 node "$(dirname "$0")/validate-release-features.mjs" "$APP/Pandora/apps/$APP_ID/www"
 grep -q 'https://api.code-console.cn' "$APP/Pandora/apps/$APP_ID/www/app-service.js"
 node "$(dirname "$0")/validate-native-bundle.mjs" "$APP" "$EXECUTABLE"

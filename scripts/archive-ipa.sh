@@ -88,7 +88,15 @@ if [[ -z "$IPA" ]]; then
   exit 1
 fi
 cp "$IPA" "$OUT_DIR/juluo.ipa"
-bash "$(dirname "$0")/validate-ipa.sh" "$OUT_DIR/juluo.ipa"
+RUNTIME_FRAMEWORK_DIR=""
+if [[ -f "$PROJECT_DIR/.juluo-runtime-framework-dir" ]]; then
+  RUNTIME_FRAMEWORK_DIR="$(cat "$PROJECT_DIR/.juluo-runtime-framework-dir")"
+fi
+if [[ -n "$RUNTIME_FRAMEWORK_DIR" ]]; then
+  bash "$(dirname "$0")/validate-ipa.sh" "$OUT_DIR/juluo.ipa" "$RUNTIME_FRAMEWORK_DIR"
+else
+  bash "$(dirname "$0")/validate-ipa.sh" "$OUT_DIR/juluo.ipa"
+fi
 echo "IPA: $OUT_DIR/juluo.ipa"
 
 

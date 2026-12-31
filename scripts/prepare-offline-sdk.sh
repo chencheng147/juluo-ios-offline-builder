@@ -81,6 +81,7 @@ fi
 EMBED_DIR="$PROJECT_DIR/EmbeddedFrameworks"
 rm -rf "$EMBED_DIR"
 mkdir -p "$EMBED_DIR"
+RUNTIME_FRAMEWORK_DIR=""
 for name in DCUniBase DCloudUTSExtAPI DCloudUTSFoundation; do
   src="$PROJECT_DIR/../SDK/Libs/$name.framework"
   if [[ ! -d "$src" ]]; then
@@ -89,6 +90,9 @@ for name in DCUniBase DCloudUTSExtAPI DCloudUTSFoundation; do
   if [[ ! -f "$src/$name" ]]; then
     echo "missing required iOS device framework: $name" >&2
     exit 1
+  fi
+  if [[ -z "$RUNTIME_FRAMEWORK_DIR" ]]; then
+    RUNTIME_FRAMEWORK_DIR="$(cd "$(dirname "$src")" && pwd)"
   fi
   cp -R "$src" "$EMBED_DIR/$name.framework"
   bin="$EMBED_DIR/$name.framework/$name"
@@ -105,6 +109,7 @@ for name in DCUniBase DCloudUTSExtAPI DCloudUTSFoundation; do
   node "$(dirname "$0")/validate-native-bundle.mjs" --image "$bin"
   echo "staged iOS arm64 framework: $name"
 done
+printf '%s\n' "$RUNTIME_FRAMEWORK_DIR" > "$PROJECT_DIR/.juluo-runtime-framework-dir"
 
 node "$(dirname "$0")/configure-runtime-modules.mjs" "$PROJECT_DIR" "$SOURCE_MANIFEST"
 

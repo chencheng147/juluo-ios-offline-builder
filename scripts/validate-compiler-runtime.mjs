@@ -17,27 +17,57 @@ function validateResources(resources) {
   if (versions.length !== 1 || versions[0] !== compiler) throw new Error('app-config-service compiler version is missing or differs from manifest');
 }
 
-function validateRuntime(app) {
-  for (const [name, expected] of Object.entries(baseline.frameworkUuids)) {
-    const file = path.join(app, 'Frameworks', `${name}.framework`, name);
-    readImage(file); // Validate architecture, platform and load-command bounds first.
-    // UUIDs must be read from the same arm64 device slice that readImage
-    // validated. FAT32/FAT64 headers are not Mach-O load-command headers.
-    const bytes = readArm64ImageBytes(file);
-    const uuids = [];
-    let offset = 32;
-    for (let i = 0; i < bytes.readUInt32LE(16); i++) {
-      const command = bytes.readUInt32LE(offset);
-      const size = bytes.readUInt32LE(offset + 4);
-      if (command === 0x1b) {
-        if (size !== 24) throw new Error(`invalid UUID command in ${name}`);
-        uuids.push(bytes.subarray(offset + 8, offset + 24).toString('hex'));
-      }
-      offset += size;
+function readUuid(file, name) {
+  readImage(file); // Validate architecture, platform and load-command bounds first.
+  const bytes = readArm64ImageBytes(file);
+  const uuids = [];
+  let offset = 32;
+  for (let i = 0; i < bytes.readUInt32LE(16); i++) {
+    const command = bytes.readUInt32LE(offset);
+    const size = bytes.readUInt32LE(offset + 4);
+    if (command === 0x1b) {
+      if (size !== 24) throw new Error(`invalid UUID command in ${name}`);
+      uuids.push(bytes.subarray(offset + 8, offset + 24).toString('hex'));
     }
-    const actual = uuids.length === 1 ? uuids[0] : uuids.join(',') || 'missing';
+    offset += size;
+  }
+  if (uuids.length !== 1) throw new Error(`runtime library ${name} must contain exactly one UUID`);
+  return uuids[0];
+}
+
+function findFrameworkBinary(root, name) {
+  const direct = path.join(root, `${name}.framework`, name);
+  if (fs.existsSync(direct)) return direct;
+  const matches = [];
+  function visit(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const candidate = path.join(dir, entry.name);
+      if (entry.isDirectory()) visit(candidate);
+      else if (entry.name === name && path.basename(path.dirname(candidate)) === `${name}.framework`) matches.push(candidate);
+    }
+  }
+  visit(root);
+  if (matches.length !== 1) {
+    throw new Error(`could not resolve ${name}.framework under ${root}`);
+  }
+  return matches[0];
+}
+
+function frameworkUuidsFromDirectory(root) {
+  return Object.fromEntries(['DCUniBase', 'DCloudUTSExtAPI', 'DCloudUTSFoundation'].map(name => {
+    const file = findFrameworkBinary(root, name);
+    return [name, readUuid(file, name)];
+  }));
+}
+
+function validateRuntime(app, frameworkDir) {
+  const expectedUuids = frameworkDir ? frameworkUuidsFromDirectory(frameworkDir) : baseline.frameworkUuids;
+  const source = frameworkDir ? `offline SDK at ${frameworkDir}` : 'registered production runtime baseline';
+  for (const [name, expected] of Object.entries(expectedUuids)) {
+    const file = path.join(app, 'Frameworks', `${name}.framework`, name);
+    const actual = readUuid(file, name);
     if (actual !== expected) {
-      throw new Error(`unregistered native runtime library: ${name}; expected UUID ${expected}, got ${actual}; verify SDK before updating baseline`);
+      throw new Error(`unregistered native runtime library: ${name}; expected UUID ${expected} from ${source}, got ${actual}`);
     }
   }
 }
@@ -65,13 +95,14 @@ try {
   const options = {};
   for (let i = 0; i < args.length; i += 2) {
     const key = args[i];
-    if (!['--resources', '--app', '--package', '--sdk-zip'].includes(key) || !args[i + 1] || args[i + 1].startsWith('--') || options[key]) throw new Error('usage: validate-compiler-runtime.mjs [--resources <www>] [--app <App.app>] [--package <package.json>] [--sdk-zip <SDK.zip>]');
+    if (!['--resources', '--app', '--framework-dir', '--package', '--sdk-zip'].includes(key) || !args[i + 1] || args[i + 1].startsWith('--') || options[key]) throw new Error('usage: validate-compiler-runtime.mjs [--resources <www>] [--app <App.app>] [--framework-dir <SDK framework directory>] [--package <package.json>] [--sdk-zip <SDK.zip>]');
     options[key] = args[i + 1];
   }
   if (Object.keys(options).length === 0) throw new Error('at least one version check is required');
   if (options['--package']) validatePackage(options['--package']);
   if (options['--sdk-zip']) await validateSdk(options['--sdk-zip']);
-  if (options['--app']) validateRuntime(options['--app']);
+  if (options['--framework-dir'] && !options['--app']) throw new Error('--framework-dir requires --app');
+  if (options['--app']) validateRuntime(options['--app'], options['--framework-dir']);
   if (options['--resources']) validateResources(options['--resources']);
   console.log(`compiler/runtime verified: ${baseline.runtimeVersion}`);
 } catch (error) {
