@@ -38,7 +38,7 @@ test('native baseline is checked even when replacing an older resource set', t =
   const app = fs.mkdtempSync(path.join(os.tmpdir(), 'juluo-runtime-'));
   t.after(() => fs.rmSync(app, { recursive: true, force: true }));
   const uuids = {
-    DCUniBase: '2af6b4c3df9a3c61bf7a193fb1f2f515',
+    DCUniBase: '271c0ead5d91334bb5391885e8ffb277',
     DCloudUTSExtAPI: '141a3931ae0e330fa2460f364cf16455',
     DCloudUTSFoundation: 'd19a332110763157aeb78b63f8a78036',
   };
