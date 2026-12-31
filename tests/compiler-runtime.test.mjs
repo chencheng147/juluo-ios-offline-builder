@@ -39,7 +39,7 @@ test('native baseline is checked even when replacing an older resource set', t =
   t.after(() => fs.rmSync(app, { recursive: true, force: true }));
   const uuids = {
     DCUniBase: '271c0ead5d91334bb5391885e8ffb277',
-    DCloudUTSExtAPI: '141a3931ae0e330fa2460f364cf16455',
+    DCloudUTSExtAPI: '676c77a6c48c30b79c7f6d7adbe73be6',
     DCloudUTSFoundation: 'd19a332110763157aeb78b63f8a78036',
   };
   for (const [name, uuid] of Object.entries(uuids)) {

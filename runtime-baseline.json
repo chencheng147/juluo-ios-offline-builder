@@ -4,7 +4,7 @@
   "sdkArchiveSha256": "8b84cac86c8bd7224fbce3375d61d19cc2c1b1595e4abf6fa9561741ec90a22e",
   "frameworkUuids": {
     "DCUniBase": "271c0ead5d91334bb5391885e8ffb277",
-    "DCloudUTSExtAPI": "141a3931ae0e330fa2460f364cf16455",
+    "DCloudUTSExtAPI": "676c77a6c48c30b79c7f6d7adbe73be6",
     "DCloudUTSFoundation": "d19a332110763157aeb78b63f8a78036"
   }
 }
