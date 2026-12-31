@@ -83,7 +83,7 @@ test('native baseline is checked even when replacing an older resource set', t =
   fs.writeFileSync(core, changed);
   const unknown = run();
   assert.notEqual(unknown.status, 0);
-  assert.match(unknown.stderr, /unregistered.*DCUniBase/);
+  assert.match(unknown.stderr, /unregistered.*DCUniBase.*expected UUID.*got/);
   changed[universal.length + simulatorSlice.length + 64] ^= 1;
   changed.writeUInt32LE(7, universal.length + simulatorSlice.length + 40);
   fs.writeFileSync(core, changed);

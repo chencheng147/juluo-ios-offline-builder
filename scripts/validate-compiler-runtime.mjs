@@ -35,7 +35,10 @@ function validateRuntime(app) {
       }
       offset += size;
     }
-    if (uuids.length !== 1 || uuids[0] !== expected) throw new Error(`unregistered native runtime library: ${name}; verify SDK before updating baseline`);
+    const actual = uuids.length === 1 ? uuids[0] : uuids.join(',') || 'missing';
+    if (actual !== expected) {
+      throw new Error(`unregistered native runtime library: ${name}; expected UUID ${expected}, got ${actual}; verify SDK before updating baseline`);
+    }
   }
 }
 
